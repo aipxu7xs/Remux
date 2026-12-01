@@ -32,7 +32,6 @@ private enum HomeRoute: Hashable {
     case feature(String)
     case recent
     case settings
-    case paywall
 }
 
 private let downloadFeatures: [Feature] = [
@@ -110,7 +109,6 @@ struct ContentView: View {
                     movieSection
                     audioSection
                     fileSection
-                    footerLine
                 }
                 .padding(.horizontal, 20)
                 .padding(.top, 4)
@@ -138,8 +136,6 @@ struct ContentView: View {
                     RecentView(store: store)
                 case .settings:
                     SettingsView()
-                case .paywall:
-                    PaywallView()
                 }
             }
             .navigationDestination(for: UUID.self) { jobID in
@@ -210,30 +206,12 @@ struct ContentView: View {
         }
     }
 
-    private var footerLine: some View {
-        HStack {
-            Text("还有 10 个功能能免费用一次")
-                .font(.caption).foregroundStyle(.secondary)
-            Spacer()
-            NavigationLink(value: HomeRoute.paywall) {
-                Text("看看怎么付 ›").font(.caption).foregroundStyle(.appMint)
-            }
-        }
-        .padding(.top, 6)
-    }
-
     private var heroCard: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .top) {
                 Text("让影片\n哪里都能播")
                     .font(.system(size: 30, weight: .bold)).lineSpacing(2)
                 Spacer()
-                NavigationLink(value: HomeRoute.paywall) {
-                    Text("免费 · 无限制")
-                        .font(.caption2).foregroundStyle(.appMint)
-                        .padding(.horizontal, 8).padding(.vertical, 4)
-                        .overlay(Capsule().stroke(Color.appMint.opacity(0.6), lineWidth: 1))
-                }
             }
             Text("MOV MP4 MKV AVI FLV TS WEBM → MP4")
                 .font(.caption2).foregroundStyle(.secondary)
@@ -442,7 +420,9 @@ private struct FeatureView: View {
         case "ocr": AnyView(OCRFeatureView(feature: feature))
         case "livephoto": AnyView(LivePhotoFeatureView(feature: feature))
         case "unzip": AnyView(UnzipFeatureView(feature: feature))
-        default: AnyView(GenericFeatureView(feature: feature))
+        default: AnyView(FeaturePageShell(feature: feature) {
+            Text("这个入口没接上，回上一页换一个。").font(.caption).foregroundStyle(.secondary)
+        })
         }
     }
 }
@@ -814,7 +794,7 @@ private struct OCRFeatureView: View {
     }
 }
 
-// MARK: - 实况照片（框架，等待系统 API 落地）
+// MARK: - 实况照片（抽帧 + 裁 3 秒 + 相册配对）
 
 private struct LivePhotoFeatureView: View {
     let feature: Feature
@@ -870,7 +850,7 @@ private struct LivePhotoFeatureView: View {
     }
 }
 
-// MARK: - 解压缩（框架）
+// MARK: - 解压缩（自研 ZIP 解析）
 
 private struct UnzipFeatureView: View {
     let feature: Feature
@@ -941,16 +921,6 @@ private struct UnzipFeatureView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 12))
                 }
             }
-        }
-    }
-}
-
-private struct GenericFeatureView: View {
-    let feature: Feature
-    var body: some View {
-        FeaturePageShell(feature: feature) {
-            Text("这个功能的转换正在接入中；视频转 MP4 已经可以正常使用。")
-                .font(.caption).foregroundStyle(.tertiary)
         }
     }
 }
@@ -1095,30 +1065,62 @@ private struct ResultBar: View {
     }
 }
 
-// MARK: - 最近 / 设置 / 付费说明
+// MARK: - 最近 / 设置
 
 private struct RecentView: View {
     @ObservedObject var store: ConversionStore
+    @Environment(\.dismiss) private var dismiss
+
     var body: some View {
         Group {
             if store.jobs.isEmpty {
-                ContentUnavailableView(
-                    "还没有视频",
-                    systemImage: "film.stack",
-                    description: Text("回首页点「选一个影片」，剩下的交给秒转")
-                )
+                VStack(spacing: 14) {
+                    Image(systemName: "film.stack")
+                        .font(.system(size: 44)).foregroundStyle(.tertiary)
+                    Text("还没有视频").font(.headline)
+                    Text("回首页点「选一个影片」，剩下的交给秒转")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                    Button {
+                        dismiss()
+                    } label: {
+                        Text("去首页选片").fontWeight(.semibold)
+                            .padding(.horizontal, 22).padding(.vertical, 11)
+                            .background(Color.appMint).foregroundStyle(Color.black)
+                            .clipShape(RoundedRectangle(cornerRadius: 12))
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.top, 4)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .padding(24)
             } else {
                 List {
                     ForEach(store.jobs) { job in
-                        HStack {
-                            Image(systemName: "film").foregroundStyle(.appMint)
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text(job.fileName).font(.subheadline).lineLimit(1)
-                                Text(job.state.label).font(.caption).foregroundStyle(.secondary)
+                        NavigationLink(value: job.id) {
+                            HStack(spacing: 12) {
+                                Image(systemName: icon(for: job.state))
+                                    .foregroundStyle(job.state == .failed ? Color.orange : Color.appMint)
+                                    .frame(width: 22)
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(job.fileName).font(.subheadline).lineLimit(1)
+                                    Text(subtitle(for: job))
+                                        .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                                }
+                                Spacer()
+                                if let url = job.outputURL {
+                                    ShareLink(item: url) {
+                                        Image(systemName: "square.and.arrow.up")
+                                    }
+                                    .buttonStyle(.plain)
+                                }
                             }
-                            Spacer()
-                            if let url = job.outputURL {
-                                ShareLink(item: url) { Image(systemName: "square.and.arrow.up") }
+                        }
+                        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                            Button(role: .destructive) {
+                                store.remove(job: job)
+                            } label: {
+                                Label("删掉", systemImage: "trash")
                             }
                         }
                     }
@@ -1128,57 +1130,293 @@ private struct RecentView: View {
         .navigationTitle("最近")
         .navigationBarTitleDisplayMode(.inline)
     }
+
+    private func icon(for state: JobState) -> String {
+        switch state {
+        case .importing, .pending: return "clock"
+        case .running: return "arrow.triangle.2.circlepath"
+        case .done: return "checkmark.circle.fill"
+        case .failed: return "exclamationmark.triangle.fill"
+        case .cancelled: return "stop.circle"
+        }
+    }
+
+    private func subtitle(for job: ConversionJob) -> String {
+        if let msg = job.errorMessage, !msg.isEmpty { return msg }
+        if let info = job.mediaInfo { return "\(job.state.label) · \(info.resolutionText)" }
+        return job.state.label
+    }
 }
 
 private struct SettingsView: View {
-    @State private var notify = true
+    @AppStorage("autoSaveToPhotos") private var autoSave = false
+    @State private var totalBytes: Int64 = 0
+
+    private var versionText: String {
+        let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
+        let b = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
+        return "\(v) (\(b))"
+    }
+
     var body: some View {
         Form {
             Section {
-                LabeledContent("永久买断") {
-                    Text("看价格").foregroundStyle(.appMint)
+                Toggle(isOn: $autoSave) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("转完自动存相册")
+                        Text("第一次会问一次相册权限").font(.caption).foregroundStyle(.secondary)
+                    }
                 }
-                LabeledContent("剩余次数", value: "0 次")
-                LabeledContent("买次数") {
-                    Text("看价格").foregroundStyle(.appMint)
-                }
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("恢复购买")
-                    Text("找回永久买断和买过的次数。换手机、删掉 App、重装之后点一下。")
-                        .font(.caption).foregroundStyle(.secondary)
-                }
+                .tint(.appMint)
+            } header: {
+                Text("转换")
+            } footer: {
+                Text("关掉的话，转完在结果页手动点「存到相册」。")
             }
-            Section("预设") {
-                LabeledContent("转完之后", value: "存到「照片」App")
-                LabeledContent("影片转成", value: "MP4")
-                Toggle("转完通知我", isOn: $notify).tint(.appMint)
-            }
-            Section("其他") {
+
+            Section {
+                NavigationLink {
+                    StorageView()
+                } label: {
+                    LabeledContent("已占用") {
+                        Text(totalBytes > 0 ? StorageInspector.human(totalBytes) : "空")
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            } header: {
                 Text("储存空间")
-                Text("说明")
-                Text("去 App Store 评分")
-                Text("内建范例")
-                Text("隐私权政策")
-                Text("关于与开源授权")
+            } footer: {
+                Text("转换结果、下载的视频、解压出来的文件都算在这里。")
+            }
+
+            Section("其他") {
+                NavigationLink { AboutView() } label: { Text("关于") }
+                LabeledContent("版本", value: versionText)
             }
         }
         .navigationTitle("设置")
         .navigationBarTitleDisplayMode(.inline)
+        .task {
+            totalBytes = await Task.detached(priority: .utility) {
+                StorageInspector.totalBytes()
+            }.value
+        }
     }
 }
 
-private struct PaywallView: View {
-    var body: some View {
-        VStack(spacing: 18) {
-            Image(systemName: "bolt.fill").font(.system(size: 56)).foregroundStyle(.appMint)
-            Text("每个功能都能免费用一次").font(.title3).fontWeight(.semibold)
-            Text("不限文件数、不降画质、不加水印。这个构建不含内购，所有功能都可以直接使用。")
-                .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
-            Spacer()
+// MARK: - 储存空间（真扫盘、真删）
+
+private struct FolderInfo: Identifiable {
+    let id = UUID()
+    let name: String
+    let url: URL
+    let bytes: Int64
+    let count: Int
+}
+
+private enum StorageInspector {
+    static var documents: URL {
+        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+    }
+
+    static func human(_ bytes: Int64) -> String {
+        if bytes <= 0 { return "0 KB" }
+        let f = ByteCountFormatter()
+        f.countStyle = .file
+        f.allowedUnits = [.useKB, .useMB, .useGB]
+        return f.string(fromByteCount: bytes)
+    }
+
+    static func scan() -> [FolderInfo] {
+        let fm = FileManager.default
+        guard let items = try? fm.contentsOfDirectory(at: documents,
+                                                      includingPropertiesForKeys: [.isDirectoryKey],
+                                                      options: [.skipsHiddenFiles]) else { return [] }
+        var result: [FolderInfo] = []
+        for url in items {
+            let isDir = (try? url.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory ?? false
+            var bytes: Int64 = 0
+            var count = 0
+            if isDir {
+                if let e = fm.enumerator(at: url, includingPropertiesForKeys: [.fileSizeKey, .isDirectoryKey]) {
+                    for case let f as URL in e {
+                        let v = try? f.resourceValues(forKeys: [.fileSizeKey, .isDirectoryKey])
+                        if v?.isDirectory == false {
+                            bytes += Int64(v?.fileSize ?? 0)
+                            count += 1
+                        }
+                    }
+                }
+            } else {
+                bytes = Int64((try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0)
+                count = 1
+            }
+            result.append(FolderInfo(name: url.lastPathComponent, url: url, bytes: bytes, count: count))
         }
-        .padding(24)
-        .navigationTitle("看看怎么付")
+        return result.sorted { $0.bytes > $1.bytes }
+    }
+
+    static func totalBytes() -> Int64 {
+        scan().reduce(0) { $0 + $1.bytes }
+    }
+
+    static func clearAll() throws {
+        let fm = FileManager.default
+        guard let items = try? fm.contentsOfDirectory(at: documents,
+                                                      includingPropertiesForKeys: nil,
+                                                      options: [.skipsHiddenFiles]) else { return }
+        for url in items {
+            try fm.removeItem(at: url)
+        }
+    }
+}
+
+private struct StorageView: View {
+    @State private var folders: [FolderInfo] = []
+    @State private var loading = true
+    @State private var confirmClear = false
+    @State private var message = ""
+
+    private var total: Int64 { folders.reduce(0) { $0 + $1.bytes } }
+
+    var body: some View {
+        List {
+            if loading {
+                HStack(spacing: 10) {
+                    ProgressView().tint(.appMint)
+                    Text("正在算体积…").font(.subheadline).foregroundStyle(.secondary)
+                }
+            } else if folders.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    Label("还没占地方", systemImage: "internaldrive")
+                        .font(.headline)
+                    Text("转出来的、下载的、解压出来的文件，都会出现在这里。")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                }
+                .padding(.vertical, 8)
+            } else {
+                Section {
+                    ForEach(folders) { f in
+                        HStack(spacing: 12) {
+                            Image(systemName: "folder.fill")
+                                .foregroundStyle(.appMint)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(f.name).font(.callout)
+                                Text("\(f.count) 个文件")
+                                    .font(.caption2).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Text(StorageInspector.human(f.bytes))
+                                .font(.callout).foregroundStyle(.secondary).monospacedDigit()
+                        }
+                    }
+                } header: {
+                    Text("占用 \(StorageInspector.human(total))")
+                }
+
+                Section {
+                    Button(role: .destructive) {
+                        confirmClear = true
+                    } label: {
+                        Text("全部清空").frame(maxWidth: .infinity)
+                    }
+                } footer: {
+                    Text("删了找不回来。已经存进「照片」App 的不受影响。")
+                }
+            }
+
+            if !message.isEmpty {
+                Section {
+                    Text(message).font(.caption)
+                        .foregroundStyle(message.hasPrefix("清空") ? Color.secondary : Color.orange)
+                }
+            }
+        }
+        .navigationTitle("储存空间")
         .navigationBarTitleDisplayMode(.inline)
+        .task { await reload() }
+        .confirmationDialog("全部清空？", isPresented: $confirmClear, titleVisibility: .visible) {
+            Button("清空", role: .destructive) {
+                Task { await clear() }
+            }
+            Button("算了", role: .cancel) {}
+        } message: {
+            Text("会删掉 \(StorageInspector.human(total)) 的文件，删了找不回来。")
+        }
+    }
+
+    private func reload() async {
+        let result = await Task.detached(priority: .userInitiated) {
+            StorageInspector.scan()
+        }.value
+        folders = result
+        loading = false
+    }
+
+    private func clear() async {
+        do {
+            try await Task.detached(priority: .userInitiated) {
+                try StorageInspector.clearAll()
+            }.value
+            message = "清空完了，空间已经让出来了"
+        } catch {
+            message = "清不干净：\(error.localizedDescription)"
+        }
+        await reload()
+    }
+}
+
+// MARK: - 关于（真内容，不是死链）
+
+private struct AboutView: View {
+    var body: some View {
+        List {
+            Section {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("秒转").font(.title2).fontWeight(.bold)
+                    Text("影片换壳、提取音频、做 GIF、做铃声、辨识文字、链接下载，全在这一个 App 里。")
+                        .font(.footnote).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(.vertical, 4)
+            }
+
+            Section("本机处理") {
+                aboutRow("cpu", "转换与识别都在本机",
+                         "换壳、转码、抽帧、OCR 全部用 iPhone 自己的算力，文件不会上传到任何服务器。")
+                aboutRow("wifi.slash", "只有链接下载要联网",
+                         "解析分享链接时需要访问对方网站，除此之外全程离线。")
+                aboutRow("photo", "存相册要权限",
+                         "只申请「添加」权限，不读你的相册内容。")
+            }
+
+            Section("第三方") {
+                aboutRow("waveform.path", "FFmpeg",
+                         "转码、转 GIF、转 MP3 用的是 FFmpeg（ffmpeg-kit 构建）。许可证见安装包内的 LGPL-3.0.txt。")
+                aboutRow("text.viewfinder", "Vision",
+                         "文字辨识用苹果自带的 Vision 框架，离线跑。")
+            }
+
+            Section {
+                Text("这个构建不包含内购、广告、统计 SDK，也没有账号系统。")
+                    .font(.footnote).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .navigationTitle("关于")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func aboutRow(_ icon: String, _ title: String, _ body: String) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: icon).foregroundStyle(.appMint).frame(width: 22)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title).font(.callout).fontWeight(.medium)
+                Text(body).font(.caption).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(.vertical, 2)
     }
 }
 

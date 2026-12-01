@@ -205,6 +205,14 @@ public final class ConversionStore: ObservableObject {
         jobs[index].state = .done
         jobs[index].progress = 1
         jobs[index].outputURL = outputURL
+
+        // 设置里开了「转完自动存相册」就直接写进相册，省得再点一次
+        if UserDefaults.standard.bool(forKey: "autoSaveToPhotos") {
+            let finished = jobs[index]
+            Task { [weak self] in
+                try? await self?.saveToPhotos(job: finished)
+            }
+        }
     }
 
     private func fail(jobID: UUID, error: Error) {
