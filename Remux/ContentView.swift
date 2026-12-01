@@ -2,6 +2,12 @@ import SwiftUI
 import PhotosUI
 import UniformTypeIdentifiers
 
+// MARK: - 主题（照抄原版秒转：近黑底 + 青绿主色）
+
+private extension Color {
+    static let appMint = Color(red: 0.306, green: 0.804, blue: 0.706)
+}
+
 // MARK: - 按钮样式兼容层（iOS 26 Liquid Glass / 低版本系统边框）
 
 private struct NativeButtonStyle: ViewModifier {
@@ -32,7 +38,89 @@ private extension View {
 }
 
 // ============================================================
-// 首页：像原版一样，一个大入口「选一个视频」+ 最近导入的文件
+// 功能定义（名称/文案全部取自原版 Formify 官方描述与本地化字符串）
+// ============================================================
+
+private struct Feature: Identifiable {
+    let id: String
+    let name: String
+    let icon: String
+    let kicker: String
+    let title: String
+    let desc: String
+    let tags: [String]
+}
+
+private struct FeatureID: Hashable {
+    let id: String
+    init(_ id: String) { self.id = id }
+}
+
+private let videoFeatures: [Feature] = [
+    Feature(id: "audio", name: "提取音频", icon: "waveform",
+            kicker: "MP3 · M4A · WAV · FLAC · ALAC",
+            title: "提取音频\n格式随便转",
+            desc: "视频里的声音一键存成 MP3，五种音频格式互转，无损也行。",
+            tags: ["提取音频", "五种格式互转", "无损"]),
+    Feature(id: "gif", name: "视频转 GIF", icon: "photo",
+            kicker: "视频 → GIF",
+            title: "截一段\n做成 GIF",
+            desc: "表情包自己做：挑一段、选大小和帧率，发出去就会动。最长 10 秒。",
+            tags: ["最长 10 秒", "四档大小"]),
+    Feature(id: "livephoto", name: "视频转实况照片", icon: "photo.circle",
+            kicker: "视频 → 实况照片",
+            title: "视频变成\n实况照片",
+            desc: "挑一刻当封面，前后各一秒半，存进相册，按住就会动。",
+            tags: ["存进相册", "按住会动"]),
+    Feature(id: "ringtone", name: "做成铃声", icon: "bell",
+            kicker: "视频 → 铃声",
+            title: "挑一段\n做铃声",
+            desc: "从视频或歌里截一段，30 秒以内，自动挑好最响的那段。",
+            tags: ["最长 30 秒", "自动挑最响"])
+]
+
+private let photoFeatures: [Feature] = [
+    Feature(id: "pdf", name: "照片转 PDF", icon: "doc.on.doc",
+            kicker: "照片 → PDF",
+            title: "多张照片\n合成一份 PDF",
+            desc: "版式照原件，字重新打；多张照片合成一份，A4 打印原大。",
+            tags: ["多张合成", "A4 版式"]),
+    Feature(id: "ocr", name: "识别文字", icon: "text.viewfinder",
+            kicker: "照片 → 文字",
+            title: "照片里的字\n变成真文字",
+            desc: "认出来的字能存成文本、表格或可搜索的 PDF，全程在本机，不用联网。",
+            tags: ["离线识别", "可搜索 PDF", "表格"]),
+    Feature(id: "jpeg", name: "HEIC 转 JPEG", icon: "camera",
+            kicker: "HEIC → JPEG",
+            title: "iPhone 照片\n发给谁都能开",
+            desc: "iPhone 拍的 HEIC 转成通用 JPEG，画质不变，发给谁都能打开。",
+            tags: ["通用格式", "画质不变"]),
+    Feature(id: "idphoto", name: "裁证件照", icon: "crop",
+            kicker: "照片 → 证件",
+            title: "自己框一下\n裁出证件",
+            desc: "拖四个角自己框，正反面拼一页，A4 打印原大。",
+            tags: ["自己框", "正反面拼页"])
+]
+
+private let fileFeatures: [Feature] = [
+    Feature(id: "unzip", name: "解压缩", icon: "archivebox",
+            kicker: "ZIP · RAR · 7z",
+            title: "压缩包\n打得开",
+            desc: "ZIP、RAR、7z 都打得开，带密码的也能试着解。",
+            tags: ["RAR / 7z", "支持密码"]),
+    Feature(id: "wifi", name: "和电脑互传", icon: "wifi",
+            kicker: "Wi‑Fi 直传",
+            title: "同一个 Wi‑Fi\n互传文件",
+            desc: "点开始，这台 iPhone 在 Wi‑Fi 里开个小网页，电脑用浏览器打开就能互传，不经过服务器。",
+            tags: ["不联网", "不经过服务器"])
+]
+
+private func feature(by id: String) -> Feature? {
+    (videoFeatures + photoFeatures + fileFeatures).first { $0.id == id }
+}
+
+// ============================================================
+// 首页：原版功能矩阵
 // ============================================================
 
 struct ContentView: View {
@@ -45,7 +133,10 @@ struct ContentView: View {
     var body: some View {
         NavigationStack(path: $path) {
             List {
-                sourceSection
+                heroSection
+                featureSection("视频 · 让视频哪儿都能播", features: videoFeatures)
+                featureSection("照片 · 图片也能处理", features: photoFeatures)
+                featureSection("文件 · 更多工具", features: fileFeatures)
                 recentSection
             }
             .navigationTitle("秒转")
@@ -54,12 +145,15 @@ struct ContentView: View {
                     JobFlowView(job: job, store: store)
                 }
             }
+            .navigationDestination(for: FeatureID.self) { route in
+                if let f = feature(by: route.id) {
+                    FeatureView(feature: f)
+                }
+            }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        showFileImporter = true
-                    } label: {
-                        Label("从文件选", systemImage: "folder")
+                    NavigationLink(value: FeatureID("wifi")) {
+                        Label("互传", systemImage: "wifi")
                     }
                 }
             }
@@ -84,51 +178,57 @@ struct ContentView: View {
                 Text(noticeText ?? "")
             }
         }
+        .preferredColorScheme(.dark)
+        .tint(.appMint)
     }
 
-    // MARK: 主入口
-    private var sourceSection: some View {
+    // MARK: 主入口「选一个视频」——唯一真实可用的转换入口
+    private var heroSection: some View {
         Section {
             PhotosPicker(selection: $pickerItems, maxSelectionCount: 10, matching: .videos) {
-                HStack(spacing: 14) {
-                    Image(systemName: "video.badge.plus")
-                        .font(.system(size: 26, weight: .medium))
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("选一个视频")
-                            .font(.headline)
-                        Text("MKV / AVI 转 MP4，几秒就好")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("MKV · AVI · WMV · FLV · WEBM → MP4")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                    Text("打不开的视频\n几秒变 MP4")
+                        .font(.system(size: 30, weight: .bold))
+                        .lineSpacing(2)
+                    HStack(spacing: 8) {
+                        TagPill("几秒就好")
+                        TagPill("画质不变")
+                        TagPill("全程本地")
                     }
-                    Spacer()
-                    Image(systemName: "chevron.right")
-                        .foregroundStyle(.tertiary)
-                        .font(.caption)
+                    HStack {
+                        Text("选一个视频")
+                            .fontWeight(.semibold)
+                        Spacer()
+                        Image(systemName: "arrow.right")
+                    }
+                    .foregroundStyle(.black)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 12)
+                    .background(Color.appMint)
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
                 }
-                .padding(.vertical, 6)
+                .padding(18)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color(uiColor: .secondarySystemBackground))
+                .clipShape(RoundedRectangle(cornerRadius: 18))
             }
             .buttonStyle(.plain)
 
             Button {
                 showFileImporter = true
             } label: {
-                HStack(spacing: 14) {
+                HStack(spacing: 12) {
                     Image(systemName: "folder")
-                        .font(.system(size: 26, weight: .medium))
-                        .foregroundStyle(.blue)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("从「文件」选")
-                            .font(.headline)
-                        Text("也支持 MOV / WebM / M4V")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
+                        .foregroundStyle(Color.appMint)
+                    Text("从「文件」选视频")
                     Spacer()
                     Image(systemName: "chevron.right")
-                        .foregroundStyle(.tertiary)
                         .font(.caption)
+                        .foregroundStyle(.tertiary)
                 }
-                .padding(.vertical, 6)
             }
             .buttonStyle(.plain)
         } header: {
@@ -138,7 +238,29 @@ struct ContentView: View {
         }
     }
 
-    // MARK: 最近导入
+    private func featureSection(_ title: String, features: [Feature]) -> some View {
+        Section(title) {
+            ForEach(features) { f in
+                NavigationLink(value: FeatureID(f.id)) {
+                    HStack(spacing: 14) {
+                        Image(systemName: f.icon)
+                            .font(.system(size: 20, weight: .medium))
+                            .foregroundStyle(Color.appMint)
+                            .frame(width: 26)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(f.name)
+                                .font(.body)
+                            Text(f.kicker)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    .padding(.vertical, 3)
+                }
+            }
+        }
+    }
+
     private var recentSection: some View {
         Section {
             if store.jobs.isEmpty {
@@ -161,7 +283,7 @@ struct ContentView: View {
 
     private var allowedVideoTypes: [UTType] {
         var types: [UTType] = [.movie, .video]
-        for ext in ["mkv", "avi", "webm", "m4v", "mov", "mp4"] {
+        for ext in ["mkv", "avi", "webm", "m4v", "mov", "mp4", "wmv", "flv", "ts"] {
             if let type = UTType(filenameExtension: ext), !types.contains(type) {
                 types.append(type)
             }
@@ -226,6 +348,22 @@ struct ContentView: View {
     }
 }
 
+// MARK: - 胶囊标签（原版标签样式）
+
+private struct TagPill: View {
+    let text: String
+    init(_ text: String) { self.text = text }
+    var body: some View {
+        Text(text)
+            .font(.caption2)
+            .padding(.horizontal, 9)
+            .padding(.vertical, 4)
+            .background(Color.appMint.opacity(0.18))
+            .foregroundStyle(Color.appMint)
+            .clipShape(Capsule())
+    }
+}
+
 // MARK: - 相册视频导入类型
 
 private struct ImportedVideo: Transferable {
@@ -279,7 +417,7 @@ private struct RecentJobRow: View {
                 Spacer()
                 if liveJob.state == .done {
                     Image(systemName: "checkmark.circle.fill")
-                        .foregroundStyle(.green)
+                        .foregroundStyle(Color.appMint)
                 }
             }
             HStack(spacing: 8) {
@@ -296,6 +434,132 @@ private struct RecentJobRow: View {
             .lineLimit(1)
         }
         .padding(.vertical, 2)
+    }
+}
+
+// ============================================================
+// 功能页框架：每个入口都有原版风格的界面（转换能力后续接入）
+// ============================================================
+
+private struct FeatureView: View {
+    let feature: Feature
+
+    @State private var pickedText: String?
+    @State private var showNotice = false
+    @State private var showFileImporter = false
+    @State private var pickerItems: [PhotosPickerItem] = []
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                Text(feature.kicker)
+                    .font(.caption)
+                    .foregroundStyle(Color.appMint)
+
+                Text(feature.title)
+                    .font(.system(size: 34, weight: .bold))
+                    .lineSpacing(3)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                HStack(spacing: 8) {
+                    ForEach(feature.tags, id: \.self) { TagPill($0) }
+                }
+
+                Text(feature.desc)
+                    .font(.body)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                Divider()
+
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("选文件").font(.headline)
+                    PhotosPicker(selection: $pickerItems, maxSelectionCount: 10) {
+                        HStack(spacing: 12) {
+                            Image(systemName: "photo.on.rectangle")
+                                .foregroundStyle(Color.appMint)
+                            Text("从相册选")
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .font(.caption)
+                                .foregroundStyle(.tertiary)
+                        }
+                    }
+                    .buttonStyle(.plain)
+
+                    Button {
+                        showFileImporter = true
+                    } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: "folder")
+                                .foregroundStyle(Color.appMint)
+                            Text("从「文件」选")
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .font(.caption)
+                                .foregroundStyle(.tertiary)
+                        }
+                    }
+                    .buttonStyle(.plain)
+
+                    if let pickedText {
+                        HStack(spacing: 8) {
+                            Image(systemName: "checkmark.circle.fill")
+                                .foregroundStyle(Color.appMint)
+                            Text(pickedText)
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            }
+            .padding(24)
+        }
+        .navigationTitle(feature.name)
+        .navigationBarTitleDisplayMode(.inline)
+        .safeAreaInset(edge: .bottom) {
+            VStack(spacing: 6) {
+                Button {
+                    showNotice = true
+                } label: {
+                    Text("开始")
+                        .fontWeight(.semibold)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 14)
+                        .background(Color.appMint)
+                        .foregroundStyle(.black)
+                        .clipShape(RoundedRectangle(cornerRadius: 14))
+                }
+                .buttonStyle(.plain)
+                .padding(.horizontal, 20)
+
+                Text("这个功能的转换正在接入中；视频转 MP4 已经可以正常使用。")
+                    .font(.caption2)
+                    .foregroundStyle(.tertiary)
+                    .multilineTextAlignment(.center)
+            }
+            .padding(.vertical, 10)
+            .background(.bar)
+        }
+        .fileImporter(
+            isPresented: $showFileImporter,
+            allowedContentTypes: [.item],
+            allowsMultipleSelection: true
+        ) { result in
+            if case .success(let urls) = result {
+                pickedText = "已选 \(urls.count) 个文件"
+            }
+        }
+        .onChange(of: pickerItems) { _, newItems in
+            guard !newItems.isEmpty else { return }
+            pickedText = "已选 \(newItems.count) 项"
+            pickerItems = []
+        }
+        .alert("提示", isPresented: $showNotice) {
+            Button("好", role: .cancel) {}
+        } message: {
+            Text("「\(feature.name)」的转换正在接入中。视频转 MP4 现在就能用，回首页点「选一个视频」即可。")
+        }
     }
 }
 
@@ -372,7 +636,6 @@ private struct JobFlowView: View {
         }
     }
 
-    // ① 正在准备文件
     private var preparingView: some View {
         VStack(spacing: 14) {
             ProgressView()
@@ -388,7 +651,6 @@ private struct JobFlowView: View {
         .padding()
     }
 
-    // ② 正在识别
     private var recognizingView: some View {
         VStack(spacing: 14) {
             ProgressView()
@@ -404,14 +666,13 @@ private struct JobFlowView: View {
         .padding()
     }
 
-    // ③ 开始之前：识别结果 + 转换方式 + 开始按钮
     private var readyView: some View {
         List {
             Section {
                 HStack(spacing: 12) {
                     Image(systemName: "film")
                         .font(.title2)
-                        .foregroundStyle(.blue)
+                        .foregroundStyle(Color.appMint)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(liveJob.fileName)
                             .font(.headline)
@@ -431,7 +692,7 @@ private struct JobFlowView: View {
                 HStack(alignment: .top, spacing: 12) {
                     Image(systemName: liveJob.mode == .remux ? "bolt.fill" : "gearshape.2.fill")
                         .font(.title2)
-                        .foregroundStyle(liveJob.mode == .remux ? .green : .orange)
+                        .foregroundStyle(liveJob.mode == .remux ? Color.appMint : .orange)
                     VStack(alignment: .leading, spacing: 5) {
                         Text(modeHeadline)
                             .font(.headline)
@@ -485,27 +746,22 @@ private struct JobFlowView: View {
         }
     }
 
-    // ④ 转换中
     private var runningView: some View {
         VStack(spacing: 20) {
             Image(systemName: liveJob.mode == .remux ? "bolt.fill" : "gearshape.2.fill")
                 .font(.system(size: 52))
-                .foregroundStyle(liveJob.mode == .remux ? .green : .orange)
-
+                .foregroundStyle(liveJob.mode == .remux ? Color.appMint : .orange)
             Text(liveJob.mode == .remux ? "正在换壳" : "正在逐帧转换视频")
                 .font(.title3)
                 .fontWeight(.semibold)
-
             ProgressView(value: liveJob.progress)
                 .progressViewStyle(.linear)
-
+                .tint(Color.appMint)
             Text("可以切到别的 App，转换会继续")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
-
             Spacer()
-
             Button("取消转换", role: .destructive) {
                 store.cancel(job: liveJob)
             }
@@ -515,39 +771,37 @@ private struct JobFlowView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    // ⑤ 完成
     private var doneView: some View {
         VStack(spacing: 18) {
             Image(systemName: "checkmark.circle.fill")
                 .font(.system(size: 56))
-                .foregroundStyle(.green)
-
+                .foregroundStyle(Color.appMint)
             Text("转好了")
                 .font(.title2)
                 .fontWeight(.semibold)
-
             Text("文件已经存好，可以随时取用")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
-
             if let url = store.shareURL(job: liveJob) {
                 ShareLink(item: url) {
-                    Label("分享这个文件", systemImage: "square.and.arrow.up")
+                    Text("分享这个文件")
+                        .fontWeight(.semibold)
                         .frame(maxWidth: .infinity)
+                        .padding(.vertical, 14)
+                        .background(Color.appMint)
+                        .foregroundStyle(.black)
+                        .clipShape(RoundedRectangle(cornerRadius: 14))
                 }
-                .nativeButton(true)
+                .buttonStyle(.plain)
             }
-
             Button {
                 Task { await saveToPhotos() }
             } label: {
-                Label("存到相册", systemImage: "square.and.arrow.down")
+                Text("存到相册")
                     .frame(maxWidth: .infinity)
             }
             .nativeButton()
-
             Spacer()
-
             Button("再转一个") { dismiss() }
                 .nativeButton()
         }
@@ -555,31 +809,25 @@ private struct JobFlowView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    // ⑥ 失败：给明确引导，而不是干巴巴一句错误
     private var failedView: some View {
         VStack(spacing: 16) {
             Image(systemName: "exclamationmark.triangle.fill")
                 .font(.system(size: 52))
                 .foregroundStyle(.orange)
-
             Text("读不出这个文件的格式信息")
                 .font(.title3)
                 .fontWeight(.semibold)
-
             Text(failureGuidance)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
-
             if let message = liveJob.errorMessage {
                 Text(message)
                     .font(.caption)
                     .foregroundStyle(.tertiary)
                     .multilineTextAlignment(.center)
             }
-
             Spacer()
-
             if liveJob.sourceURL != nil {
                 Button {
                     store.reprobe(job: liveJob)
@@ -589,7 +837,6 @@ private struct JobFlowView: View {
                 }
                 .nativeButton(true)
             }
-
             Button("回首页重新选文件") { dismiss() }
                 .nativeButton()
         }
@@ -612,8 +859,6 @@ private struct JobFlowView: View {
         .padding(24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
-
-    // MARK: 文案
 
     private var modeHeadline: String {
         switch liveJob.mode {
