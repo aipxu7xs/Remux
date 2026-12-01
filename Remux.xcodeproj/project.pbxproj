@@ -16,8 +16,8 @@
 		5C4D8A3DC74D22996FCCA055 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36CA909FF4C6EA01F2F07048 /* Models.swift */; };
 		4D0A3996B1BA0D39AAB54896 /* MediaProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22102101AA1A44F7294EF343 /* MediaProbe.swift */; };
 		39CCC961228D893F20B8056F /* ConversionEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B755B9511A28807C4F2DD36 /* ConversionEngine.swift */; };
-		7F1DBEBCCF76E7D27213798B /* ffmpegkit in Frameworks */ = {isa = PBXBuildFile; fileRef = C4E8636B7A8C37C0461AC79D /* ffmpegkit */; };
-		DC3DE16A4E5B2B5347AFC681 /* ffmpegkit in Frameworks */ = {isa = PBXBuildFile; fileRef = C4E8636B7A8C37C0461AC79D /* ffmpegkit */; };
+		7F1DBEBCCF76E7D27213798B /* ffmpegkit in Frameworks */ = {isa = PBXBuildFile; productRef = D5B9791B4594F7D8530D964A /* ffmpegkit */; };
+		DC3DE16A4E5B2B5347AFC681 /* ffmpegkit in Frameworks */ = {isa = PBXBuildFile; productRef = 4442957773C1DC83BFC19B6C /* ffmpegkit */; };
 		E245AE10692BA31AE7CA5F9C /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 12665A478919459353317E57 /* Assets.xcassets */; };
 		6FA83CCF0BA1F7CDFE1E91EA /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 392DB8630F4760F2AF9A409C /* PrivacyInfo.xcprivacy */; };
 		E53BCDAEC63CAA7A21487601 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A60697A2F741E871FCC7BF12 /* PrivacyInfo.xcprivacy */; };
@@ -101,7 +101,7 @@
 		); dependencies = (
 			49F47975FBEA9B0A4E2FC406 /* PBXTargetDependency */,
 		); name = Remux; packageProductDependencies = (
-			C4E8636B7A8C37C0461AC79D /* ffmpegkit */,
+			D5B9791B4594F7D8530D964A /* ffmpegkit */,
 		); productName = Remux; productReference = D1CE07CB6ABC208B39B47A2B /* Remux.app */; productType = "com.apple.product-type.application"; };
 		D1F7806FFE7540239EA42E85 /* RemuxShareExtension */ = {isa = PBXNativeTarget; buildConfigurationList = 64AB8DFC407EAFE824B41E8E /* Build configuration list for PBXNativeTarget "RemuxShareExtension" */; buildPhases = (
 			860DFB3A01CA924A366ECB1C,
@@ -110,7 +110,7 @@
 		); buildRules = (
 		); dependencies = (
 		); name = RemuxShareExtension; packageProductDependencies = (
-			C4E8636B7A8C37C0461AC79D /* ffmpegkit */,
+			4442957773C1DC83BFC19B6C /* ffmpegkit */,
 		); productName = RemuxShareExtension; productReference = B04E62709E5BD6C528D5BFA6 /* RemuxShareExtension.appex */; productType = "com.apple.product-type.app-extension"; };
 /* End PBXNativeTarget section */
 
@@ -343,7 +343,8 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		C4E8636B7A8C37C0461AC79D /* ffmpegkit */ = {isa = XCSwiftPackageProductDependency; package = 0365886A9F2CEC1319956E4D /* XCRemoteSwiftPackageReference "ffmpeg-kit" */; productName = ffmpegkit; };
+		D5B9791B4594F7D8530D964A /* ffmpegkit */ = {isa = XCSwiftPackageProductDependency; package = 0365886A9F2CEC1319956E4D /* XCRemoteSwiftPackageReference "ffmpeg-kit" */; productName = ffmpegkit; };
+		4442957773C1DC83BFC19B6C /* ffmpegkit */ = {isa = XCSwiftPackageProductDependency; package = 0365886A9F2CEC1319956E4D /* XCRemoteSwiftPackageReference "ffmpeg-kit" */; productName = ffmpegkit; };
 /* End XCSwiftPackageProductDependency section */
 
 	};

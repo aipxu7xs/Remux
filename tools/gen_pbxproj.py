@@ -66,7 +66,8 @@ P = {
     "targetDep": uid("PBXTargetDependency:Remux->RemuxShareExtension"),
     "containerProxy": uid("PBXContainerItemProxy:RemuxShareExtension"),
     "remotePkg": uid("XCRemoteSwiftPackageReference:ffmpeg-kit"),
-    "pkgProduct": uid("XCSwiftPackageProductDependency:ffmpegkit"),
+    "pkgProductApp": uid("XCSwiftPackageProductDependency:ffmpegkit:Remux"),
+    "pkgProductExt": uid("XCSwiftPackageProductDependency:ffmpegkit:RemuxShareExtension"),
     "projDebug": uid("XCBuildConfiguration:Project:Debug"),
     "projRelease": uid("XCBuildConfiguration:Project:Release"),
     "appDebug": uid("XCBuildConfiguration:Remux:Debug"),
@@ -135,12 +136,12 @@ for f in EXT_SOURCES:
     BUILD_FILES[("RemuxShareExtension", f)] = bf
     add("\t\t%s /* %s in Sources */ = {isa = PBXBuildFile; fileRef = %s /* %s */; };"
         % (bf, f, fref_for("RemuxShareExtension", f), f))
-# frameworks (ffmpegkit product, both targets)
-for t in ("Remux", "RemuxShareExtension"):
+# frameworks (ffmpegkit product, both targets; real Xcode uses productRef, not fileRef, and one product dep per target)
+for t, key in (("Remux", "pkgProductApp"), ("RemuxShareExtension", "pkgProductExt")):
     bf = buildfile(t, "ffmpegkit")
     BUILD_FILES[(t, "ffmpegkit")] = bf
-    add("\t\t%s /* ffmpegkit in Frameworks */ = {isa = PBXBuildFile; fileRef = %s /* ffmpegkit */; };"
-        % (bf, P["pkgProduct"]))
+    add("\t\t%s /* ffmpegkit in Frameworks */ = {isa = PBXBuildFile; productRef = %s /* ffmpegkit */; };"
+        % (bf, P[key]))
 # resources
 for f in APP_RESOURCES:
     bf = buildfile("Remux", f)
@@ -235,7 +236,7 @@ add("\t\t); buildRules = (")
 add("\t\t); dependencies = (")
 add("\t\t\t%s /* PBXTargetDependency */," % P["targetDep"])
 add("\t\t); name = Remux; packageProductDependencies = (")
-add("\t\t\t%s /* ffmpegkit */," % P["pkgProduct"])
+add("\t\t\t%s /* ffmpegkit */," % P["pkgProductApp"])
 add("\t\t); productName = Remux; productReference = %s /* Remux.app */; productType = \"com.apple.product-type.application\"; };"
     % P["appProduct"])
 add("\t\t%s /* RemuxShareExtension */ = {isa = PBXNativeTarget; buildConfigurationList = %s /* Build configuration list for PBXNativeTarget \"RemuxShareExtension\" */; buildPhases = ("
@@ -245,7 +246,7 @@ for ph in (P["extSources"], P["extFrameworks"], P["extResources"]):
 add("\t\t); buildRules = (")
 add("\t\t); dependencies = (")
 add("\t\t); name = RemuxShareExtension; packageProductDependencies = (")
-add("\t\t\t%s /* ffmpegkit */," % P["pkgProduct"])
+add("\t\t\t%s /* ffmpegkit */," % P["pkgProductExt"])
 add("\t\t); productName = RemuxShareExtension; productReference = %s /* RemuxShareExtension.appex */; productType = \"com.apple.product-type.app-extension\"; };"
     % P["extProduct"])
 end_section("PBXNativeTarget")
@@ -441,7 +442,9 @@ add("")
 # ================================================================ XCSwiftPackageProductDependency
 section("XCSwiftPackageProductDependency")
 add("\t\t%s /* ffmpegkit */ = {isa = XCSwiftPackageProductDependency; package = %s /* XCRemoteSwiftPackageReference \"ffmpeg-kit\" */; productName = ffmpegkit; };"
-    % (P["pkgProduct"], P["remotePkg"]))
+    % (P["pkgProductApp"], P["remotePkg"]))
+add("\t\t%s /* ffmpegkit */ = {isa = XCSwiftPackageProductDependency; package = %s /* XCRemoteSwiftPackageReference \"ffmpeg-kit\" */; productName = ffmpegkit; };"
+    % (P["pkgProductExt"], P["remotePkg"]))
 end_section("XCSwiftPackageProductDependency")
 add("")
 
