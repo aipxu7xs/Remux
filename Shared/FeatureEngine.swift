@@ -235,7 +235,7 @@ public final class FeatureEngine: @unchecked Sendable {
             FFmpegKit.executeWithArgumentsAsync(args1, withCompleteCallback: { c.resume(returning: $0) },
                 withLogCallback: nil, withStatisticsCallback: nil)
         }
-        guard ReturnCode.isSuccess(s1.getReturnCode()) {
+        guard ReturnCode.isSuccess(s1.getReturnCode()) else {
             throw FeatureError.exportFailed("生成调色板失败")
         }
 
@@ -246,7 +246,7 @@ public final class FeatureEngine: @unchecked Sendable {
                 withLogCallback: nil, withStatisticsCallback: { _ in progress(0.6) })
         }
         try? FileManager.default.removeItem(at: palette)
-        guard ReturnCode.isSuccess(s2.getReturnCode()) {
+        guard ReturnCode.isSuccess(s2.getReturnCode()) else {
             try? FileManager.default.removeItem(at: output)
             throw FeatureError.exportFailed("生成 GIF 失败")
         }
