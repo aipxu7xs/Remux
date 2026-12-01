@@ -1,0 +1,174 @@
+import Foundation
+import Photos
+import SwiftUI
+
+/// 转换任务的状态中心。UI 只读 jobs，所有改动都走这里。
+@MainActor
+public final class ConversionStore: ObservableObject {
+
+    @Published public private(set) var jobs: [ConversionJob] = []
+
+    private let engine = ConversionEngine()
+    private var runningJobIDs: Set<UUID> = []
+
+    public init() {}
+
+    // MARK: - 添加
+
+    /// 对每个 URL 先在后台线程 probe，再回主线程更新。probe 失败的任务也会加入列表，带上错误信息。
+    public func addFiles(_ urls: [URL]) {
+        for url in urls {
+            let job = ConversionJob(sourceURL: url)
+            jobs.append(job)
+            probeAndFill(jobID: job.id, url: url)
+        }
+    }
+
+    private func probeAndFill(jobID: UUID, url: URL) {
+        Task.detached(priority: .userInitiated) {
+            let result: Result<MediaInfo, Error>
+            do {
+                result = .success(try MediaProbe.probe(url: url))
+            } catch {
+                result = .failure(error)
+            }
+            await MainActor.run {
+                guard let index = self.jobs.firstIndex(where: { $0.id == jobID }) else { return }
+                // 用户可能已经在 probe 完成前取消了任务，那就不动状态
+                guard self.jobs[index].state == .pending else { return }
+                switch result {
+                case .success(let info):
+                    self.jobs[index].mediaInfo = info
+                    self.jobs[index].audioTrackIndex = info.audioStreams.first?.index
+                    self.jobs[index].mode = ConversionEngine.decideMode(
+                        info: info,
+                        audioTrackIndex: self.jobs[index].audioTrackIndex
+                    )
+                case .failure(let error):
+                    self.jobs[index].state = .failed
+                    self.jobs[index].errorMessage = error.localizedDescription
+                }
+            }
+        }
+    }
+
+    // MARK: - 音轨
+
+    /// 用户换了音轨后，模式按新音轨重新定。
+    public func updateAudioTrack(job: ConversionJob, audioTrackIndex: Int?) {
+        guard let index = jobs.firstIndex(where: { $0.id == job.id }),
+              let info = jobs[index].mediaInfo else { return }
+        jobs[index].audioTrackIndex = audioTrackIndex
+        jobs[index].mode = ConversionEngine.decideMode(info: info, audioTrackIndex: audioTrackIndex)
+    }
+
+    // MARK: - 开始 / 取消 / 删除
+
+    public func start(job: ConversionJob) {
+        guard let index = jobs.firstIndex(where: { $0.id == job.id }) else { return }
+        guard jobs[index].state != .running else { return }
+        jobs[index].state = .running
+        jobs[index].progress = 0
+        jobs[index].errorMessage = nil
+        jobs[index].outputURL = nil
+
+        let jobID = job.id
+        let snapshot = jobs[index]
+        runningJobIDs.insert(jobID)
+
+        Task {
+            do {
+                let output = try await self.engine.convert(job: snapshot, progress: { [weak self] value in
+                    Task { @MainActor in
+                        self?.setProgress(jobID: jobID, progress: value)
+                    }
+                })
+                self.finish(jobID: jobID, outputURL: output)
+            } catch {
+                self.fail(jobID: jobID, error: error)
+            }
+        }
+    }
+
+    public func cancel(job: ConversionJob) {
+        guard let index = jobs.firstIndex(where: { $0.id == job.id }) else { return }
+        if runningJobIDs.contains(job.id) {
+            engine.cancel(jobID: job.id)
+        }
+        if jobs[index].state == .running || jobs[index].state == .pending {
+            jobs[index].state = .cancelled
+        }
+    }
+
+    /// 删任务时同时删掉临时输出文件
+    public func remove(job: ConversionJob) {
+        guard let index = jobs.firstIndex(where: { $0.id == job.id }) else { return }
+        let removed = jobs.remove(at: index)
+        if runningJobIDs.contains(job.id) {
+            engine.cancel(jobID: job.id)
+            runningJobIDs.remove(job.id)
+        }
+        if let output = removed.outputURL {
+            try? FileManager.default.removeItem(at: output)
+        }
+    }
+
+    // MARK: - 存入相册 / 分享
+
+    public func saveToPhotos(job: ConversionJob) async throws {
+        guard let outputURL = job.outputURL,
+              FileManager.default.fileExists(atPath: outputURL.path) else {
+            throw ConversionError.outputValidationFailed
+        }
+        let status = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
+        guard status == .authorized || status == .limited else {
+            throw ConversionError.photoAccessDenied
+        }
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            PHPhotoLibrary.shared().performChanges({
+                _ = PHAssetChangeRequest.creationRequestForAssetFromVideo(atFileURL: outputURL)
+            }, completionHandler: { success, error in
+                if let error {
+                    continuation.resume(throwing: error)
+                } else if success {
+                    continuation.resume()
+                } else {
+                    continuation.resume(throwing: ConversionError.unknown)
+                }
+            })
+        }
+    }
+
+    /// 返回输出文件 URL，供分享使用；没有可分享的文件时返回 nil
+    public func shareURL(job: ConversionJob) -> URL? {
+        guard let outputURL = job.outputURL,
+              FileManager.default.fileExists(atPath: outputURL.path) else { return nil }
+        return outputURL
+    }
+
+    // MARK: - 内部更新
+
+    private func setProgress(jobID: UUID, progress: Double) {
+        guard let index = jobs.firstIndex(where: { $0.id == jobID }) else { return }
+        jobs[index].progress = progress
+    }
+
+    private func finish(jobID: UUID, outputURL: URL) {
+        runningJobIDs.remove(jobID)
+        guard let index = jobs.firstIndex(where: { $0.id == jobID }) else { return }
+        jobs[index].state = .done
+        jobs[index].progress = 1
+        jobs[index].outputURL = outputURL
+    }
+
+    private func fail(jobID: UUID, error: Error) {
+        runningJobIDs.remove(jobID)
+        guard let index = jobs.firstIndex(where: { $0.id == jobID }) else { return }
+        if let conversionError = error as? ConversionError, conversionError == .cancelled {
+            jobs[index].state = .cancelled
+        } else {
+            jobs[index].state = .failed
+        }
+        jobs[index].errorMessage = error.localizedDescription
+    }
+}

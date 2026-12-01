@@ -1,0 +1,351 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+/* Begin PBXBuildFile section */
+		385903282EBAC9DE4B736B06 /* RemuxApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7349E51F8D3571F52CF1274 /* RemuxApp.swift */; };
+		9D1BEAC03422D61880944B6A /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CA63278175151F945BC14A3 /* ContentView.swift */; };
+		5A2C848EC6EAA4DD677183DA /* ConversionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = AED29A0805FB7E117B49D3DB /* ConversionStore.swift */; };
+		6C3A996D53779CE9013D5D02 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4625EEEE372F73831D3C0CF5 /* Models.swift */; };
+		B548E8A33CAD2C3020C9397C /* MediaProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBADABDDA85AF840E086538E /* MediaProbe.swift */; };
+		0DE98B1847B40BC16223D540 /* ConversionEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97A5BE5B7ABC9E59A520361C /* ConversionEngine.swift */; };
+		02301CD2B2E855696482AD78 /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C856E5B47791D5C32369A1E5 /* ShareViewController.swift */; };
+		5C4D8A3DC74D22996FCCA055 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4625EEEE372F73831D3C0CF5 /* Models.swift */; };
+		4D0A3996B1BA0D39AAB54896 /* MediaProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBADABDDA85AF840E086538E /* MediaProbe.swift */; };
+		39CCC961228D893F20B8056F /* ConversionEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97A5BE5B7ABC9E59A520361C /* ConversionEngine.swift */; };
+		7F1DBEBCCF76E7D27213798B /* ffmpegkit in Frameworks */ = {isa = PBXBuildFile; fileRef = C4E8636B7A8C37C0461AC79D /* ffmpegkit */; };
+		DC3DE16A4E5B2B5347AFC681 /* ffmpegkit in Frameworks */ = {isa = PBXBuildFile; fileRef = C4E8636B7A8C37C0461AC79D /* ffmpegkit */; };
+		E245AE10692BA31AE7CA5F9C /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 3F48DF4F3860AD99D8ED0721 /* Assets.xcassets */; };
+		6FA83CCF0BA1F7CDFE1E91EA /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 78E00E280EBCA4AA984362DB /* PrivacyInfo.xcprivacy */; };
+		E53BCDAEC63CAA7A21487601 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 78E00E280EBCA4AA984362DB /* PrivacyInfo.xcprivacy */; };
+		D436D40EE237DA4C35A26DB5 /* RemuxShareExtension.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = B04E62709E5BD6C528D5BFA6 /* RemuxShareExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		F563798856AEBE1D60677DA6 = {isa = PBXContainerItemProxy; containerPortal = 84B91E26650EDEA0E95431EF /* Remux.xcodeproj */; proxyType = 1; remoteGlobalIDString = D1F7806FFE7540239EA42E85; remoteInfo = RemuxShareExtension; };
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		E4D0A919F3736D9869A6B67D /* Embed App Extensions */ = {isa = PBXCopyFilesBuildPhase; buildActionMask = 2147483647; dstPath = ""; dstSubfolderSpec = 13; files = (
+			D436D40EE237DA4C35A26DB5 /* RemuxShareExtension.appex in Embed App Extensions */,
+		); name = "Embed App Extensions"; runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		C7349E51F8D3571F52CF1274 /* RemuxApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemuxApp.swift; sourceTree = "<group>"; };
+		3CA63278175151F945BC14A3 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		AED29A0805FB7E117B49D3DB /* ConversionStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversionStore.swift; sourceTree = "<group>"; };
+		3F48DF4F3860AD99D8ED0721 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		E11324A5BC4F0A7FA438F642 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		78E00E280EBCA4AA984362DB /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		4625EEEE372F73831D3C0CF5 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+		FBADABDDA85AF840E086538E /* MediaProbe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaProbe.swift; sourceTree = "<group>"; };
+		97A5BE5B7ABC9E59A520361C /* ConversionEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversionEngine.swift; sourceTree = "<group>"; };
+		C856E5B47791D5C32369A1E5 /* ShareViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareViewController.swift; sourceTree = "<group>"; };
+		E11324A5BC4F0A7FA438F642 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		78E00E280EBCA4AA984362DB /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		D1CE07CB6ABC208B39B47A2B /* Remux.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Remux.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B04E62709E5BD6C528D5BFA6 /* RemuxShareExtension.appex */ = {isa = PBXFileReference; explicitFileType = wrapper.app-extension; includeInIndex = 0; path = RemuxShareExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		4ADB08669C3C65A42D23B57D /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (
+			7F1DBEBCCF76E7D27213798B /* ffmpegkit in Frameworks */,
+		); runOnlyForDeploymentPostprocessing = 0; };
+		A5F856788E59E18994A7FCE1 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (
+			DC3DE16A4E5B2B5347AFC681 /* ffmpegkit in Frameworks */,
+		); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		3E55646611CD630C6193ABD5 = {isa = PBXGroup; children = (
+			774C36A278706C256978F7C8,
+			1936F66373FBFF0BD3BC8DAA,
+			D57B5F928A771AFE0195BD3D,
+			8C1969BC5989E871C77EB3CC,
+		); sourceTree = "<group>"; };
+		774C36A278706C256978F7C8 /* Remux */ = {isa = PBXGroup; children = (
+			C7349E51F8D3571F52CF1274 /* RemuxApp.swift */,
+			3CA63278175151F945BC14A3 /* ContentView.swift */,
+			AED29A0805FB7E117B49D3DB /* ConversionStore.swift */,
+			3F48DF4F3860AD99D8ED0721 /* Assets.xcassets */,
+			E11324A5BC4F0A7FA438F642 /* Info.plist */,
+			78E00E280EBCA4AA984362DB /* PrivacyInfo.xcprivacy */,
+		); path = Remux; sourceTree = "<group>"; };
+		1936F66373FBFF0BD3BC8DAA /* Shared */ = {isa = PBXGroup; children = (
+			4625EEEE372F73831D3C0CF5 /* Models.swift */,
+			FBADABDDA85AF840E086538E /* MediaProbe.swift */,
+			97A5BE5B7ABC9E59A520361C /* ConversionEngine.swift */,
+		); path = Shared; sourceTree = "<group>"; };
+		D57B5F928A771AFE0195BD3D /* RemuxShareExtension */ = {isa = PBXGroup; children = (
+			C856E5B47791D5C32369A1E5 /* ShareViewController.swift */,
+			E11324A5BC4F0A7FA438F642 /* Info.plist */,
+			78E00E280EBCA4AA984362DB /* PrivacyInfo.xcprivacy */,
+		); path = RemuxShareExtension; sourceTree = "<group>"; };
+		8C1969BC5989E871C77EB3CC /* Products */ = {isa = PBXGroup; children = (
+			D1CE07CB6ABC208B39B47A2B /* Remux.app */,
+			B04E62709E5BD6C528D5BFA6 /* RemuxShareExtension.appex */,
+		); name = Products; sourceTree = "<group>"; };
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		65FCB36B72BB0DEBCFFE14A0 /* Remux */ = {isa = PBXNativeTarget; buildConfigurationList = 2D56EF7118DF300D6ACCCD58 /* Build configuration list for PBXNativeTarget "Remux" */; buildPhases = (
+			C34FD1D3B30083ED06093A83,
+			4ADB08669C3C65A42D23B57D,
+			BA52F78119E7923593568B8C,
+			E4D0A919F3736D9869A6B67D,
+		); buildRules = (
+		); dependencies = (
+			49F47975FBEA9B0A4E2FC406 /* PBXTargetDependency */,
+		); name = Remux; packageProductDependencies = (
+			C4E8636B7A8C37C0461AC79D /* ffmpegkit */,
+		); productName = Remux; productReference = D1CE07CB6ABC208B39B47A2B /* Remux.app */; productType = "com.apple.product-type.application"; };
+		D1F7806FFE7540239EA42E85 /* RemuxShareExtension */ = {isa = PBXNativeTarget; buildConfigurationList = 64AB8DFC407EAFE824B41E8E /* Build configuration list for PBXNativeTarget "RemuxShareExtension" */; buildPhases = (
+			860DFB3A01CA924A366ECB1C,
+			A5F856788E59E18994A7FCE1,
+			F3F5FC4F3F0FC653E7F03EAA,
+		); buildRules = (
+		); dependencies = (
+		); name = RemuxShareExtension; packageProductDependencies = (
+			C4E8636B7A8C37C0461AC79D /* ffmpegkit */,
+		); productName = RemuxShareExtension; productReference = B04E62709E5BD6C528D5BFA6 /* RemuxShareExtension.appex */; productType = "com.apple.product-type.app-extension"; };
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		84B91E26650EDEA0E95431EF /* Project object */ = {isa = PBXProject; attributes = {BuildIndependentTargetsInParallel = 1; LastUpgradeCheck = 1600; TargetAttributes = {
+			65FCB36B72BB0DEBCFFE14A0 = {CreatedOnToolsVersion = 16.0; };
+			D1F7806FFE7540239EA42E85 = {CreatedOnToolsVersion = 16.0; };
+		}; }; buildConfigurationList = 4660DFD8E470984470C2D6A1 /* Build configuration list for PBXProject "Remux" */; compatibilityVersion = "Xcode 14.0"; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (
+			en,
+			Base,
+		); mainGroup = 3E55646611CD630C6193ABD5; packageReferences = (
+			0365886A9F2CEC1319956E4D /* XCRemoteSwiftPackageReference "ffmpeg-kit" */,
+		); productRefGroup = 8C1969BC5989E871C77EB3CC /* Products */; projectDirPath = ""; projectRoot = ""; targets = (
+			65FCB36B72BB0DEBCFFE14A0 /* Remux */,
+			D1F7806FFE7540239EA42E85 /* RemuxShareExtension */,
+		); };
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		BA52F78119E7923593568B8C /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (
+			E245AE10692BA31AE7CA5F9C /* Assets.xcassets in Resources */,
+			6FA83CCF0BA1F7CDFE1E91EA /* PrivacyInfo.xcprivacy in Resources */,
+		); runOnlyForDeploymentPostprocessing = 0; };
+		F3F5FC4F3F0FC653E7F03EAA /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (
+			E53BCDAEC63CAA7A21487601 /* PrivacyInfo.xcprivacy in Resources */,
+		); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		C34FD1D3B30083ED06093A83 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (
+			385903282EBAC9DE4B736B06 /* RemuxApp.swift in Sources */,
+			9D1BEAC03422D61880944B6A /* ContentView.swift in Sources */,
+			5A2C848EC6EAA4DD677183DA /* ConversionStore.swift in Sources */,
+			6C3A996D53779CE9013D5D02 /* Models.swift in Sources */,
+			B548E8A33CAD2C3020C9397C /* MediaProbe.swift in Sources */,
+			0DE98B1847B40BC16223D540 /* ConversionEngine.swift in Sources */,
+		); runOnlyForDeploymentPostprocessing = 0; };
+		860DFB3A01CA924A366ECB1C /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (
+			02301CD2B2E855696482AD78 /* ShareViewController.swift in Sources */,
+			5C4D8A3DC74D22996FCCA055 /* Models.swift in Sources */,
+			4D0A3996B1BA0D39AAB54896 /* MediaProbe.swift in Sources */,
+			39CCC961228D893F20B8056F /* ConversionEngine.swift in Sources */,
+		); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		49F47975FBEA9B0A4E2FC406 /* PBXTargetDependency */ = {isa = PBXTargetDependency; target = D1F7806FFE7540239EA42E85 /* RemuxShareExtension */; targetProxy = F563798856AEBE1D60677DA6 /* PBXContainerItemProxy */; };
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		F937EAD98F89051153650ED7 /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {
+			ALWAYS_SEARCH_USER_PATHS = NO;
+			ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+			CLANG_ANALYZER_NONNULL = YES;
+			CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+			CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+			CLANG_ENABLE_MODULES = YES;
+			CLANG_ENABLE_OBJC_ARC = YES;
+			CLANG_ENABLE_OBJC_WEAK = YES;
+			CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+			CLANG_WARN_BOOL_CONVERSION = YES;
+			CLANG_WARN_COMMA = YES;
+			CLANG_WARN_CONSTANT_CONVERSION = YES;
+			CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+			CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+			CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+			CLANG_WARN_EMPTY_BODY = YES;
+			CLANG_WARN_ENUM_CONVERSION = YES;
+			CLANG_WARN_INFINITE_RECURSION = YES;
+			CLANG_WARN_INT_CONVERSION = YES;
+			CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+			CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+			CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+			CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+			CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+			CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+			CLANG_WARN_STRICT_PROTOTYPES = YES;
+			CLANG_WARN_SUSPICIOUS_MOVE = YES;
+			CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+			CLANG_WARN_UNREACHABLE_CODE = YES;
+			CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+			COPY_PHASE_STRIP = NO;
+			CURRENT_PROJECT_VERSION = 1;
+			DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+			ENABLE_STRICT_OBJC_MSGSEND = YES;
+			ENABLE_TESTABILITY = YES;
+			GCC_C_LANGUAGE_STANDARD = gnu17;
+			GCC_DYNAMIC_NO_PIC = NO;
+			GCC_NO_COMMON_BLOCKS = YES;
+			GCC_OPTIMIZATION_LEVEL = 0;
+			GCC_PREPROCESSOR_DEFINITIONS = ("DEBUG=1", "$(inherited)",);
+			GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+			GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+			GCC_WARN_UNDECLARED_SELECTOR = YES;
+			GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+			GCC_WARN_UNUSED_FUNCTION = YES;
+			GCC_WARN_UNUSED_VARIABLE = YES;
+			IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+			LOCALIZATION_PREFS = "";
+			MARKETING_VERSION = 1.0.0;
+			MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+			MTL_FAST_MATH = YES;
+			ONLY_ACTIVE_ARCH = YES;
+			SDKROOT = iphoneos;
+			SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+			SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			SWIFT_VERSION = 5.0;
+		}; name = Debug; };
+		4203A6DDA0C53FC541AF2B4C /* Release */ = {isa = XCBuildConfiguration; buildSettings = {
+			ALWAYS_SEARCH_USER_PATHS = NO;
+			ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+			CLANG_ANALYZER_NONNULL = YES;
+			CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+			CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+			CLANG_ENABLE_MODULES = YES;
+			CLANG_ENABLE_OBJC_ARC = YES;
+			CLANG_ENABLE_OBJC_WEAK = YES;
+			CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+			CLANG_WARN_BOOL_CONVERSION = YES;
+			CLANG_WARN_COMMA = YES;
+			CLANG_WARN_CONSTANT_CONVERSION = YES;
+			CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+			CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+			CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+			CLANG_WARN_EMPTY_BODY = YES;
+			CLANG_WARN_ENUM_CONVERSION = YES;
+			CLANG_WARN_INFINITE_RECURSION = YES;
+			CLANG_WARN_INT_CONVERSION = YES;
+			CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+			CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+			CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+			CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+			CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+			CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+			CLANG_WARN_STRICT_PROTOTYPES = YES;
+			CLANG_WARN_SUSPICIOUS_MOVE = YES;
+			CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+			CLANG_WARN_UNREACHABLE_CODE = YES;
+			CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+			COPY_PHASE_STRIP = YES;
+			CURRENT_PROJECT_VERSION = 1;
+			DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+			ENABLE_STRICT_OBJC_MSGSEND = YES;
+			ENABLE_TESTABILITY = NO;
+			GCC_C_LANGUAGE_STANDARD = gnu17;
+			GCC_DYNAMIC_NO_PIC = NO;
+			GCC_NO_COMMON_BLOCKS = YES;
+			GCC_OPTIMIZATION_LEVEL = s;
+			GCC_PREPROCESSOR_DEFINITIONS = "$(inherited)";
+			GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+			GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+			GCC_WARN_UNDECLARED_SELECTOR = YES;
+			GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+			GCC_WARN_UNUSED_FUNCTION = YES;
+			GCC_WARN_UNUSED_VARIABLE = YES;
+			IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+			LOCALIZATION_PREFS = "";
+			MARKETING_VERSION = 1.0.0;
+			MTL_ENABLE_DEBUG_INFO = NO;
+			MTL_FAST_MATH = YES;
+			ONLY_ACTIVE_ARCH = NO;
+			SDKROOT = iphoneos;
+			SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
+			SWIFT_OPTIMIZATION_LEVEL = "-O";
+			SWIFT_VERSION = 5.0;
+			ENABLE_NS_ASSERTIONS = NO;
+			VALIDATE_PRODUCT = YES;
+		}; name = Release; };
+		BB5E975267DD520A6B2A3260 /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {
+			ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+			ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+			CODE_SIGN_STYLE = Automatic;
+			INFOPLIST_FILE = Remux/Info.plist;
+			LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks",);
+			PRODUCT_BUNDLE_IDENTIFIER = com.aipxu7xs.Remux;
+			PRODUCT_NAME = "$(TARGET_NAME)";
+			SWIFT_EMBED_LIBRARIES_WITH_INSTALL = YES;
+			TARGETED_DEVICE_FAMILY = 1;
+		}; name = Debug; };
+		EC5A8390E61930BEF8A8ABE6 /* Release */ = {isa = XCBuildConfiguration; buildSettings = {
+			ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+			ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+			CODE_SIGN_STYLE = Automatic;
+			INFOPLIST_FILE = Remux/Info.plist;
+			LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks",);
+			PRODUCT_BUNDLE_IDENTIFIER = com.aipxu7xs.Remux;
+			PRODUCT_NAME = "$(TARGET_NAME)";
+			SWIFT_EMBED_LIBRARIES_WITH_INSTALL = YES;
+			TARGETED_DEVICE_FAMILY = 1;
+		}; name = Release; };
+		35392AEB0D3DD2A517C6E77B /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {
+			APPLICATION_EXTENSION_API_ONLY = YES;
+			CODE_SIGN_STYLE = Automatic;
+			INFOPLIST_FILE = RemuxShareExtension/Info.plist;
+			LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks",);
+			PRODUCT_BUNDLE_IDENTIFIER = com.aipxu7xs.Remux.ShareExtension;
+			PRODUCT_NAME = "$(TARGET_NAME)";
+			SKIP_INSTALL = YES;
+			TARGETED_DEVICE_FAMILY = 1;
+		}; name = Debug; };
+		F98B28C4838DC6C33E205F48 /* Release */ = {isa = XCBuildConfiguration; buildSettings = {
+			APPLICATION_EXTENSION_API_ONLY = YES;
+			CODE_SIGN_STYLE = Automatic;
+			INFOPLIST_FILE = RemuxShareExtension/Info.plist;
+			LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks",);
+			PRODUCT_BUNDLE_IDENTIFIER = com.aipxu7xs.Remux.ShareExtension;
+			PRODUCT_NAME = "$(TARGET_NAME)";
+			SKIP_INSTALL = YES;
+			TARGETED_DEVICE_FAMILY = 1;
+		}; name = Release; };
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		4660DFD8E470984470C2D6A1 /* Build configuration list for PBXProject "Remux" */ = {isa = XCConfigurationList; buildConfigurations = (
+			F937EAD98F89051153650ED7 /* Debug */,
+			4203A6DDA0C53FC541AF2B4C /* Release */,
+		); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		2D56EF7118DF300D6ACCCD58 /* Build configuration list for PBXNativeTarget "Remux" */ = {isa = XCConfigurationList; buildConfigurations = (
+			BB5E975267DD520A6B2A3260 /* Debug */,
+			EC5A8390E61930BEF8A8ABE6 /* Release */,
+		); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		64AB8DFC407EAFE824B41E8E /* Build configuration list for PBXNativeTarget "RemuxShareExtension" */ = {isa = XCConfigurationList; buildConfigurations = (
+			35392AEB0D3DD2A517C6E77B /* Debug */,
+			F98B28C4838DC6C33E205F48 /* Release */,
+		); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+/* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		0365886A9F2CEC1319956E4D /* XCRemoteSwiftPackageReference "ffmpeg-kit" */ = {isa = XCRemoteSwiftPackageReference; repositoryURL = "https://github.com/jaywcjlove/ffmpeg-kit"; requirement = {kind = exactVersion; version = 1.7.0; }; };
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		C4E8636B7A8C37C0461AC79D /* ffmpegkit */ = {isa = XCSwiftPackageProductDependency; package = 0365886A9F2CEC1319956E4D /* XCRemoteSwiftPackageReference "ffmpeg-kit" */; productName = ffmpegkit; };
+/* End XCSwiftPackageProductDependency section */
+
+	};
+	rootObject = 84B91E26650EDEA0E95431EF /* Project object */;
+}
