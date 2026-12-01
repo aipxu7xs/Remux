@@ -183,7 +183,7 @@ struct ContentView: View {
     // MARK: - 任务列表
 
     private var activeJobs: [ConversionJob] {
-        store.jobs.filter { $0.state == .pending || $0.state == .running }
+        store.jobs.filter { $0.state == .importing || $0.state == .pending || $0.state == .running }
     }
 
     private var finishedJobs: [ConversionJob] {
@@ -231,57 +231,100 @@ struct ContentView: View {
         .padding(.top, 8)
     }
 
-    // MARK: - 选片后的处理（逻辑未改）
+    // MARK: - 选片后的处理
 
-    /// 相册选来的视频先取到临时文件，再复制到 Remux 自己的暂存目录，保证之后 probe 和转换时文件还在
+    /// 相册选片：先建占位任务（界面立即有反馈），逐个导入。
+    /// 每个 item 用自定义 ImportedVideo，在 Transferable 的 importing 闭包里立刻落盘，
+    /// 避免系统临时 URL 在闭包返回后失效。任何失败都写回任务，绝不再静默吞掉。
     private func stagePickerItems(_ items: [PhotosPickerItem]) async {
-        var urls: [URL] = []
         for item in items {
-            if let url = try? await item.loadTransferable(type: URL.self) {
-                urls.append(url)
+            let jobID = store.addImportingJob(fileName: item.suggestedFilename ?? "正在读取视频…")
+            do {
+                guard let imported = try await item.loadTransferable(type: ImportedVideo.self) else {
+                    throw ImportError.emptyResult
+                }
+                await store.completeImport(jobID: jobID, url: imported.url)
+            } catch {
+                await store.failImport(jobID: jobID, message: "导入失败：\(error.localizedDescription)")
             }
         }
-        store.addFiles(stageIntoTempDirectory(urls))
     }
 
     private func handleFileImporterResult(_ result: Result<[URL], Error>) {
         switch result {
         case .success(let urls):
-            var staged: [URL] = []
             for url in urls {
-                // 文件 App 给的是 security-scoped URL，复制期间必须持有访问权
-                let didAccess = url.startAccessingSecurityScopedResource()
-                defer { if didAccess { url.stopAccessingSecurityScopedResource() } }
-                staged += stageIntoTempDirectory([url])
+                let jobID = store.addImportingJob(fileName: url.lastPathComponent)
+                do {
+                    let staged = try stageOneFile(url)
+                    store.completeImport(jobID: jobID, url: staged)
+                } catch {
+                    store.failImport(jobID: jobID, message: "导入失败：\(error.localizedDescription)")
+                }
             }
-            store.addFiles(staged)
         case .failure(let error):
             noticeText = error.localizedDescription
         }
     }
 
-    /// 把一批文件复制到临时目录下的 Remux/Inbox，保留原文件名，同名时加后缀区分
-    private func stageIntoTempDirectory(_ urls: [URL]) -> [URL] {
+    /// 文件 App 的 security-scoped URL：复制期间持有访问权，复制到自有目录后再释放。
+    private func stageOneFile(_ url: URL) throws -> URL {
+        let didAccess = url.startAccessingSecurityScopedResource()
+        defer { if didAccess { url.stopAccessingSecurityScopedResource() } }
+
         let inbox = FileManager.default.temporaryDirectory
             .appendingPathComponent("Remux/Inbox", isDirectory: true)
-        try? FileManager.default.createDirectory(at: inbox, withIntermediateDirectories: true)
-        var staged: [URL] = []
-        for url in urls {
-            guard !url.lastPathComponent.isEmpty else { continue }
-            var destination = inbox.appendingPathComponent(url.lastPathComponent)
-            if FileManager.default.fileExists(atPath: destination.path) {
-                let base = url.deletingPathExtension().lastPathComponent
-                let suffix = String(UUID().uuidString.prefix(8))
-                destination = inbox.appendingPathComponent("\(base)-\(suffix)")
-                if !url.pathExtension.isEmpty {
-                    destination = destination.appendingPathExtension(url.pathExtension)
-                }
-            }
-            if (try? FileManager.default.copyItem(at: url, to: destination)) != nil {
-                staged.append(destination)
+        try FileManager.default.createDirectory(at: inbox, withIntermediateDirectories: true)
+        guard !url.lastPathComponent.isEmpty else { throw ImportError.emptyResult }
+
+        var destination = inbox.appendingPathComponent(url.lastPathComponent)
+        if FileManager.default.fileExists(atPath: destination.path) {
+            let base = url.deletingPathExtension().lastPathComponent
+            destination = inbox.appendingPathComponent("\(base)-\(UUID().uuidString.prefix(8))")
+            if !url.pathExtension.isEmpty {
+                destination = destination.appendingPathExtension(url.pathExtension)
             }
         }
-        return staged
+        try FileManager.default.copyItem(at: url, to: destination)
+        return destination
+    }
+}
+
+// MARK: - 相册视频导入类型
+
+/// 自定义 Transferable：系统给视频的临时 URL 生命周期很短，必须在 importing 闭包里
+/// 立刻复制到 Remux 自有目录。返回的地址稳定，后续 probe / 转换都能用。
+private struct ImportedVideo: Transferable {
+    let url: URL
+
+    static var transferRepresentation: some TransferRepresentation {
+        FileRepresentation(contentType: .movie) { video in
+            SentTransferredFile(video.url)
+        } importing: { received in
+            let inbox = FileManager.default.temporaryDirectory
+                .appendingPathComponent("Remux/Inbox", isDirectory: true)
+            try FileManager.default.createDirectory(at: inbox, withIntermediateDirectories: true)
+            let name = received.file.lastPathComponent.isEmpty
+                ? "video-\(UUID().uuidString.prefix(8)).mov"
+                : received.file.lastPathComponent
+            let destination = inbox.appendingPathComponent(name)
+            if FileManager.default.fileExists(atPath: destination.path) {
+                try FileManager.default.removeItem(at: destination)
+            }
+            try FileManager.default.copyItem(at: received.file, to: destination)
+            return ImportedVideo(url: destination)
+        }
+    }
+}
+
+private enum ImportError: LocalizedError {
+    case emptyResult
+
+    var errorDescription: String? {
+        switch self {
+        case .emptyResult:
+            return "系统没有返回视频文件，请确认已允许访问选中的照片"
+        }
     }
 }
 
@@ -337,11 +380,22 @@ private struct JobRowView: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
             HStack {
-                ModeBadge(mode: liveJob.mode)
+                if liveJob.state != .importing && liveJob.state != .failed {
+                    ModeBadge(mode: liveJob.mode)
+                }
                 Spacer()
                 Image(systemName: "chevron.right")
                     .font(.caption)
                     .foregroundStyle(.tertiary)
+            }
+            if liveJob.state == .importing {
+                HStack(spacing: 6) {
+                    ProgressView()
+                        .controlSize(.small)
+                    Text("正在读取视频，大文件可能需要几秒")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
             }
             if liveJob.state == .running {
                 ProgressView(value: liveJob.progress)
@@ -409,6 +463,11 @@ private struct JobRowView: View {
     }
 
     private var infoLine: String {
+        switch liveJob.state {
+        case .importing: return "正在导入到 Remux"
+        case .failed: return liveJob.errorMessage ?? "导入失败"
+        default: break
+        }
         guard let info = liveJob.mediaInfo else { return "正在识别…" }
         return "\(info.resolutionText) · \(info.durationText) · \(info.sizeText)"
     }
@@ -522,6 +581,14 @@ private struct JobDetailView: View {
 
             HStack(spacing: 8) {
                 switch liveJob.state {
+                case .importing:
+                    HStack(spacing: 6) {
+                        ProgressView()
+                            .controlSize(.small)
+                        Text("正在导入…")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
                 case .pending, .failed, .cancelled:
                     Button("开始转换") { store.start(job: liveJob) }
                         .buttonStyle(.borderedProminent)
@@ -613,6 +680,7 @@ private struct StatusBadge: View {
 
     private var color: Color {
         switch state {
+        case .importing: return .blue
         case .pending: return .secondary
         case .running: return .blue
         case .done: return .green

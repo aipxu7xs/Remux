@@ -15,6 +15,37 @@ public final class ConversionStore: ObservableObject {
 
     // MARK: - 添加
 
+    /// 选片后立即建一个"导入中"占位任务，界面马上能看到反馈。
+    /// 返回 task ID，落盘成功后调 completeImport，失败调 failImport。
+    public func addImportingJob(fileName: String = "正在读取视频…") -> UUID {
+        let job = ConversionJob(sourceURL: nil, fileName: fileName, state: .importing)
+        jobs.append(job)
+        return job.id
+    }
+
+    /// 文件已落盘：补上 sourceURL 并开始 probe。
+    public func completeImport(jobID: UUID, url: URL) {
+        guard let index = jobs.firstIndex(where: { $0.id == jobID }) else {
+            try? FileManager.default.removeItem(at: url)
+            return
+        }
+        guard jobs[index].state == .importing else {
+            try? FileManager.default.removeItem(at: url)
+            return
+        }
+        jobs[index].sourceURL = url
+        jobs[index].fileName = url.lastPathComponent
+        jobs[index].state = .pending
+        probeAndFill(jobID: jobID, url: url)
+    }
+
+    /// 导入失败：把占位任务标记为失败，错误显示在任务行上。
+    public func failImport(jobID: UUID, message: String) {
+        guard let index = jobs.firstIndex(where: { $0.id == jobID }) else { return }
+        jobs[index].state = .failed
+        jobs[index].errorMessage = message
+    }
+
     /// 对每个 URL 先在后台线程 probe，再回主线程更新。probe 失败的任务也会加入列表，带上错误信息。
     public func addFiles(_ urls: [URL]) {
         for url in urls {
@@ -67,13 +98,15 @@ public final class ConversionStore: ObservableObject {
     public func start(job: ConversionJob) {
         guard let index = jobs.firstIndex(where: { $0.id == job.id }) else { return }
         guard jobs[index].state != .running else { return }
+        guard let sourceURL = jobs[index].sourceURL else { return }
         jobs[index].state = .running
         jobs[index].progress = 0
         jobs[index].errorMessage = nil
         jobs[index].outputURL = nil
 
         let jobID = job.id
-        let snapshot = jobs[index]
+        var snapshot = jobs[index]
+        snapshot.sourceURL = sourceURL
         runningJobIDs.insert(jobID)
 
         Task {
@@ -95,7 +128,7 @@ public final class ConversionStore: ObservableObject {
         if runningJobIDs.contains(job.id) {
             engine.cancel(jobID: job.id)
         }
-        if jobs[index].state == .running || jobs[index].state == .pending {
+        if jobs[index].state == .running || jobs[index].state == .pending || jobs[index].state == .importing {
             jobs[index].state = .cancelled
         }
     }

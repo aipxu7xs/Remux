@@ -174,6 +174,7 @@ public enum ConversionError: LocalizedError, Sendable, Equatable {
 // MARK: - 转换任务
 
 public enum JobState: String, Sendable {
+    case importing
     case pending
     case running
     case done
@@ -182,6 +183,7 @@ public enum JobState: String, Sendable {
 
     public var label: String {
         switch self {
+        case .importing: return "导入中"
         case .pending: return "等待"
         case .running: return "转换中"
         case .done: return "已完成"
@@ -193,7 +195,8 @@ public enum JobState: String, Sendable {
 
 public struct ConversionJob: Identifiable, Sendable {
     public let id: UUID
-    public let sourceURL: URL
+    /// 导入完成前为 nil，落盘后赋值。probe 和转换只在非 nil 时进行。
+    public var sourceURL: URL?
     public var fileName: String
     public var mediaInfo: MediaInfo?
     public var mode: ConversionMode
@@ -206,20 +209,21 @@ public struct ConversionJob: Identifiable, Sendable {
     public var errorMessage: String?
 
     public init(
-        sourceURL: URL,
+        sourceURL: URL?,
         fileName: String? = nil,
         mediaInfo: MediaInfo? = nil,
         mode: ConversionMode = .remux,
-        audioTrackIndex: Int? = nil
+        audioTrackIndex: Int? = nil,
+        state: JobState = .pending
     ) {
         self.id = UUID()
         self.sourceURL = sourceURL
-        self.fileName = fileName ?? sourceURL.lastPathComponent
+        self.fileName = fileName ?? sourceURL?.lastPathComponent ?? "未命名视频"
         self.mediaInfo = mediaInfo
         self.mode = mode
         self.audioTrackIndex = audioTrackIndex
         self.progress = 0
-        self.state = .pending
+        self.state = state
         self.outputURL = nil
         self.errorMessage = nil
     }

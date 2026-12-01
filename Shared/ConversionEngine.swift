@@ -98,18 +98,21 @@ public final class ConversionEngine: @unchecked Sendable {
         job: ConversionJob,
         progress: @escaping @Sendable (Double) -> Void
     ) async throws -> URL {
+        guard let sourceURL = job.sourceURL else {
+            throw ConversionError.unreadableFile
+        }
         let info: MediaInfo
         if let existing = job.mediaInfo {
             info = existing
         } else {
-            info = try MediaProbe.probe(url: job.sourceURL)
+            info = try MediaProbe.probe(url: sourceURL)
         }
 
-        let output = Self.outputURL(for: job.sourceURL)
+        let output = Self.outputURL(for: sourceURL)
         try checkDiskSpace(sourceSize: info.size)
 
         let arguments = Self.buildArguments(
-            source: job.sourceURL,
+            source: sourceURL,
             output: output,
             info: info,
             mode: job.mode,
