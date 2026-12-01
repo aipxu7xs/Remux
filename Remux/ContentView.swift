@@ -238,7 +238,7 @@ struct ContentView: View {
     /// 避免系统临时 URL 在闭包返回后失效。任何失败都写回任务，绝不再静默吞掉。
     private func stagePickerItems(_ items: [PhotosPickerItem]) async {
         for item in items {
-            let jobID = store.addImportingJob(fileName: item.suggestedFilename ?? "正在读取视频…")
+            let jobID = store.addImportingJob(fileName: "正在读取视频…")
             do {
                 guard let imported = try await item.loadTransferable(type: ImportedVideo.self) else {
                     throw ImportError.emptyResult
