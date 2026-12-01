@@ -2,37 +2,106 @@ import SwiftUI
 import PhotosUI
 import UniformTypeIdentifiers
 
+// MARK: - 按钮样式兼容层（iOS 26 Liquid Glass / 低版本系统边框）
+
+private struct NativeButtonStyle: ViewModifier {
+    let prominent: Bool
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if #available(iOS 26, *) {
+            if prominent {
+                content.buttonStyle(.glassProminent)
+            } else {
+                content.buttonStyle(.glass)
+            }
+        } else {
+            if prominent {
+                content.buttonStyle(.borderedProminent)
+            } else {
+                content.buttonStyle(.bordered)
+            }
+        }
+    }
+}
+
+private extension View {
+    func nativeButton(_ prominent: Bool = false) -> some View {
+        modifier(NativeButtonStyle(prominent: prominent))
+    }
+}
+
+// ============================================================
+// 主界面：NavigationStack + List + Section（系统原生结构）
+// ============================================================
+
 struct ContentView: View {
     @StateObject private var store = ConversionStore()
     @State private var pickerItems: [PhotosPickerItem] = []
     @State private var showFileImporter = false
     @State private var path = NavigationPath()
     @State private var noticeText: String?
+    @State private var searchText = ""
 
     var body: some View {
         NavigationStack(path: $path) {
-            ZStack {
-                GlassBackgroundView()
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 18) {
-                        headerView
-                        sourceButtonsView
-                        if store.jobs.isEmpty {
-                            emptyHintView
-                        } else {
-                            jobListView
+            List {
+                sourceSection
+
+                if store.jobs.isEmpty {
+                    emptySection
+                } else {
+                    if !filteredActiveJobs.isEmpty {
+                        Section("进行中") {
+                            ForEach(filteredActiveJobs) { job in
+                                NavigationLink(value: job.id) {
+                                    JobRow(job: job, store: store)
+                                }
+                            }
                         }
-                        footerView
                     }
-                    .padding(.horizontal, 20)
-                    .padding(.top, 8)
-                    .padding(.bottom, 28)
+                    if !filteredFinishedJobs.isEmpty {
+                        Section("已完成") {
+                            ForEach(filteredFinishedJobs) { job in
+                                NavigationLink(value: job.id) {
+                                    JobRow(job: job, store: store)
+                                }
+                            }
+                        }
+                    }
                 }
             }
+            .navigationTitle("Remux")
             .navigationDestination(for: UUID.self) { jobID in
                 if let job = store.jobs.first(where: { $0.id == jobID }) {
                     JobDetailView(job: job, store: store)
                 }
+            }
+            .searchable(text: $searchText, prompt: "搜索任务")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu {
+                        Button {
+                            showFileImporter = true
+                        } label: {
+                            Label("从文件 App 选", systemImage: "folder")
+                        }
+                    } label: {
+                        Label("添加", systemImage: "plus")
+                    }
+                }
+            }
+            .fileImporter(
+                isPresented: $showFileImporter,
+                allowedContentTypes: allowedVideoTypes,
+                allowsMultipleSelection: true,
+                onCompletion: handleFileImporterResult
+            )
+            .onChange(of: pickerItems) { _, newItems in
+                guard !newItems.isEmpty else { return }
+                let items = newItems
+                pickerItems = []
+                Task { await stagePickerItems(items) }
             }
             .alert("提示", isPresented: Binding(
                 get: { noticeText != nil },
@@ -45,105 +114,58 @@ struct ContentView: View {
         }
     }
 
-    // MARK: - 顶部
+    // MARK: 选片入口 — 系统 Button + PhotosPicker
 
-    private var headerView: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text("Remux")
-                .font(.largeTitle.bold())
-            Text("把视频变成 iPhone 能播的格式")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-        }
-    }
-
-    // MARK: - 选片入口
-
-    private var sourceButtonsView: some View {
-        VStack(spacing: 10) {
-            HStack(spacing: 12) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(Color.blue.opacity(0.9))
-                    Image(systemName: "film")
-                        .font(.title3)
-                        .foregroundStyle(.white)
-                }
-                .frame(width: 38, height: 38)
-                .overlay {
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .strokeBorder(Color.white.opacity(0.45), lineWidth: 1)
-                }
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("本地转换，不上传")
-                        .font(.subheadline.weight(.semibold))
-                    Text("MOV / MKV / AVI 通用")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            .padding(14)
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .strokeBorder(Color.white.opacity(0.75), lineWidth: 1)
-            }
-
+    private var sourceSection: some View {
+        Section {
             PhotosPicker(selection: $pickerItems, maxSelectionCount: 10, matching: .videos) {
-                HStack(spacing: 10) {
-                    Image(systemName: "photo.on.rectangle")
-                    Text("从相册选视频")
-                        .font(.subheadline.weight(.semibold))
-                    Spacer()
-                    Image(systemName: "chevron.right")
-                        .font(.caption.weight(.semibold))
-                }
-                .foregroundStyle(.white)
-                .padding(14)
-                .background(Color.blue.opacity(0.88), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .strokeBorder(Color.white.opacity(0.5), lineWidth: 1)
-                }
+                Label("从相册选视频", systemImage: "photo.on.rectangle")
             }
+            .nativeButton(true)
 
             Button {
                 showFileImporter = true
             } label: {
-                HStack(spacing: 10) {
-                    Image(systemName: "folder")
-                        .foregroundStyle(.blue)
-                    Text("从文件 App 选")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.primary)
-                    Spacer()
-                    Image(systemName: "chevron.right")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-                .padding(14)
-                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .strokeBorder(Color.white.opacity(0.9), lineWidth: 1)
-                }
+                Label("从文件 App 选", systemImage: "folder")
             }
+            .nativeButton()
+        } header: {
+            Text("添加视频")
+        } footer: {
+            Text("MOV / MKV / AVI / WebM 转 MP4。全程在设备本地完成，视频不会上传。")
         }
-        .onChange(of: pickerItems) { _, newItems in
-            guard !newItems.isEmpty else { return }
-            let items = newItems
-            pickerItems = []
-            Task { await stagePickerItems(items) }
-        }
-        .fileImporter(
-            isPresented: $showFileImporter,
-            allowedContentTypes: allowedVideoTypes,
-            allowsMultipleSelection: true,
-            onCompletion: handleFileImporterResult
-        )
     }
 
-    /// fileImporter 接受的视频类型：系统通用类型再加 mkv / avi / webm 这类扩展名类型
+    // MARK: 空状态 — ContentUnavailableView
+
+    private var emptySection: some View {
+        Section {
+            ContentUnavailableView {
+                Label("还没有任务", systemImage: "film")
+            } description: {
+                Text("从上方选一个视频，剩下的交给 Remux")
+            }
+        }
+    }
+
+    // MARK: 过滤
+
+    private var filteredActiveJobs: [ConversionJob] {
+        let active = store.jobs.filter {
+            $0.state == .importing || $0.state == .pending || $0.state == .running
+        }
+        guard !searchText.isEmpty else { return active }
+        return active.filter { $0.fileName.localizedCaseInsensitiveContains(searchText) }
+    }
+
+    private var filteredFinishedJobs: [ConversionJob] {
+        let finished = store.jobs.filter {
+            $0.state == .done || $0.state == .failed || $0.state == .cancelled
+        }
+        guard !searchText.isEmpty else { return finished }
+        return finished.filter { $0.fileName.localizedCaseInsensitiveContains(searchText) }
+    }
+
     private var allowedVideoTypes: [UTType] {
         var types: [UTType] = [.movie, .video]
         for ext in ["mkv", "avi", "webm", "m4v", "mov", "mp4"] {
@@ -154,84 +176,7 @@ struct ContentView: View {
         return types
     }
 
-    // MARK: - 空状态
-
-    private var emptyHintView: some View {
-        VStack(spacing: 10) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .fill(.ultraThinMaterial)
-                Image(systemName: "film")
-                    .font(.system(size: 26))
-                    .foregroundStyle(.secondary)
-            }
-            .frame(width: 60, height: 60)
-            .overlay {
-                RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .strokeBorder(Color.white.opacity(0.9), lineWidth: 1)
-            }
-            Text("还没有任务")
-                .font(.subheadline.weight(.semibold))
-            Text("选一个视频开始转换")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 44)
-    }
-
-    // MARK: - 任务列表
-
-    private var activeJobs: [ConversionJob] {
-        store.jobs.filter { $0.state == .importing || $0.state == .pending || $0.state == .running }
-    }
-
-    private var finishedJobs: [ConversionJob] {
-        store.jobs.filter { $0.state == .done || $0.state == .failed || $0.state == .cancelled }
-    }
-
-    private var jobListView: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            if !activeJobs.isEmpty {
-                sectionTitle("进行中")
-                ForEach(activeJobs) { job in
-                    JobRowView(job: job, store: store) {
-                        path.append(job.id)
-                    }
-                }
-            }
-            if !finishedJobs.isEmpty {
-                sectionTitle("已完成")
-                ForEach(finishedJobs) { job in
-                    JobRowView(job: job, store: store) {
-                        path.append(job.id)
-                    }
-                }
-            }
-        }
-    }
-
-    private func sectionTitle(_ text: String) -> some View {
-        Text(text)
-            .font(.caption)
-            .foregroundStyle(.secondary)
-    }
-
-    // MARK: - 页脚
-
-    private var footerView: some View {
-        HStack(spacing: 5) {
-            Image(systemName: "lock.fill")
-                .font(.caption2)
-            Text("视频全程留在你的设备")
-                .font(.caption)
-        }
-        .foregroundStyle(.secondary)
-        .frame(maxWidth: .infinity)
-        .padding(.top, 8)
-    }
-
-    // MARK: - 选片后的处理
+    // MARK: - 选片后的处理（已修复的导入逻辑，原样保留）
 
     /// 相册选片：先建占位任务（界面立即有反馈），逐个导入。
     /// 每个 item 用自定义 ImportedVideo，在 Transferable 的 importing 闭包里立刻落盘，
@@ -328,137 +273,42 @@ private enum ImportError: LocalizedError {
     }
 }
 
-// MARK: - 玻璃背景
+// ============================================================
+// 任务行：List 原生行 + swipeActions
+// ============================================================
 
-private struct GlassBackgroundView: View {
-    var body: some View {
-        ZStack {
-            Color(uiColor: .systemBackground)
-            Circle()
-                .fill(Color.blue.opacity(0.13))
-                .frame(width: 240, height: 240)
-                .offset(x: -130, y: -240)
-                .blur(radius: 12)
-            Circle()
-                .fill(Color.purple.opacity(0.10))
-                .frame(width: 200, height: 200)
-                .offset(x: 150, y: -140)
-                .blur(radius: 12)
-            Circle()
-                .fill(Color.green.opacity(0.08))
-                .frame(width: 200, height: 200)
-                .offset(x: -140, y: 300)
-                .blur(radius: 12)
-        }
-        .ignoresSafeArea()
-    }
-}
-
-// MARK: - 任务行（玻璃卡片）
-
-private struct JobRowView: View {
+private struct JobRow: View {
     let job: ConversionJob
     @ObservedObject var store: ConversionStore
-    let onOpen: () -> Void
-
-    @State private var alertText: String?
 
     private var liveJob: ConversionJob {
         store.jobs.first(where: { $0.id == job.id }) ?? job
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 4) {
             HStack {
                 Text(liveJob.fileName)
-                    .font(.subheadline.weight(.semibold))
+                    .font(.headline)
                     .lineLimit(1)
                 Spacer()
-                StatusBadge(state: liveJob.state)
+                Text(liveJob.state.label)
+                    .font(.caption)
+                    .foregroundStyle(stateColor)
             }
             Text(infoLine)
                 .font(.caption)
                 .foregroundStyle(.secondary)
-            HStack {
-                if liveJob.state != .importing && liveJob.state != .failed {
-                    ModeBadge(mode: liveJob.mode)
-                }
-                Spacer()
-                Image(systemName: "chevron.right")
-                    .font(.caption)
-                    .foregroundStyle(.tertiary)
-            }
-            if liveJob.state == .importing {
-                HStack(spacing: 6) {
-                    ProgressView()
-                        .controlSize(.small)
-                    Text("正在读取视频，大文件可能需要几秒")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            if liveJob.state == .running {
+            if liveJob.state == .importing || liveJob.state == .running {
                 ProgressView(value: liveJob.progress)
-                    .tint(.blue)
-                HStack {
-                    Text("\(Int(liveJob.progress * 100))%")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                    Button("取消") { store.cancel(job: liveJob) }
-                        .font(.caption)
-                        .foregroundStyle(.red)
-                }
-            }
-            if liveJob.state == .done {
-                HStack(spacing: 8) {
-                    Button {
-                        Task { await saveToPhotos() }
-                    } label: {
-                        Text("存入相册")
-                            .font(.caption.weight(.semibold))
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 7)
-                            .background(Color.blue.opacity(0.9), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                            .foregroundStyle(.white)
-                    }
-                    if let url = store.shareURL(job: liveJob) {
-                        ShareLink(item: url) {
-                            Text("分享")
-                                .font(.caption.weight(.semibold))
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 7)
-                                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                                .foregroundStyle(.blue)
-                                .overlay {
-                                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                        .strokeBorder(Color.white.opacity(0.8), lineWidth: 1)
-                                }
-                        }
-                    }
-                }
-            }
-            if liveJob.state == .failed, let message = liveJob.errorMessage {
-                Text(message)
-                    .font(.caption)
-                    .foregroundStyle(.red)
             }
         }
-        .padding(14)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .strokeBorder(Color.white.opacity(0.8), lineWidth: 1)
-        }
-        .contentShape(Rectangle())
-        .onTapGesture(perform: onOpen)
-        .alert("提示", isPresented: Binding(
-            get: { alertText != nil },
-            set: { if !$0 { alertText = nil } }
-        )) {
-            Button("好", role: .cancel) {}
-        } message: {
-            Text(alertText ?? "")
+        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+            Button(role: .destructive) {
+                store.remove(job: liveJob)
+            } label: {
+                Label("删除", systemImage: "trash")
+            }
         }
     }
 
@@ -469,117 +319,86 @@ private struct JobRowView: View {
         default: break
         }
         guard let info = liveJob.mediaInfo else { return "正在识别…" }
-        return "\(info.resolutionText) · \(info.durationText) · \(info.sizeText)"
+        return "\(liveJob.mode.label) · \(info.resolutionText) · \(info.durationText) · \(info.sizeText)"
     }
 
-    private func saveToPhotos() async {
-        do {
-            try await store.saveToPhotos(job: liveJob)
-            alertText = "已存入相册"
-        } catch {
-            alertText = error.localizedDescription
+    private var stateColor: Color {
+        switch liveJob.state {
+        case .importing: return .blue
+        case .pending, .cancelled: return .secondary
+        case .running: return .blue
+        case .done: return .green
+        case .failed: return .red
         }
     }
 }
 
-// MARK: - 任务详情
+// ============================================================
+// 详情页：Form + Section + LabeledContent
+// ============================================================
 
 private struct JobDetailView: View {
     let job: ConversionJob
     @ObservedObject var store: ConversionStore
 
     @Environment(\.dismiss) private var dismiss
-    @State private var alertText: String?
+    @State private var showDeleteConfirm = false
+    @State private var noticeText: String?
 
     private var liveJob: ConversionJob {
         store.jobs.first(where: { $0.id == job.id }) ?? job
     }
 
     var body: some View {
-        ZStack {
-            GlassBackgroundView()
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    detailCard
-                    if liveJob.state == .running {
-                        runningCard
-                    }
+        Form {
+            Section {
+                LabeledContent("状态", value: liveJob.state.label)
+                LabeledContent("模式", value: liveJob.mode.label)
+                if let info = liveJob.mediaInfo {
+                    LabeledContent("时长", value: info.durationText)
+                    LabeledContent("大小", value: info.sizeText)
                 }
-                .padding(20)
+            } header: {
+                Text("文件")
             }
-        }
-        .navigationTitle("任务详情")
-        .navigationBarTitleDisplayMode(.inline)
-        .alert("提示", isPresented: Binding(
-            get: { alertText != nil },
-            set: { if !$0 { alertText = nil } }
-        )) {
-            Button("好", role: .cancel) {}
-        } message: {
-            Text(alertText ?? "")
-        }
-    }
-
-    private var detailCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text(liveJob.fileName)
-                    .font(.headline)
-                    .lineLimit(1)
-                Spacer()
-                Image(systemName: "chevron.down")
-                    .font(.caption)
-                    .foregroundStyle(.tertiary)
-            }
-            Text(infoLine)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            HStack(spacing: 7) {
-                ModeBadge(mode: liveJob.mode)
-                StatusBadge(state: liveJob.state)
-            }
-
-            Divider()
 
             if let info = liveJob.mediaInfo {
-                VStack(alignment: .leading, spacing: 7) {
-                    infoRow("格式", info.formatName.isEmpty ? "未知" : info.formatName)
+                Section("媒体信息") {
+                    LabeledContent("格式", value: info.formatName.isEmpty ? "未知" : info.formatName)
                     if let video = info.videoStreams.first {
-                        infoRow("画面", "\(video.codec) · \(video.width)×\(video.height)")
+                        LabeledContent("画面", value: "\(video.codec) · \(video.width)×\(video.height)")
                     }
                     ForEach(info.audioStreams) { audio in
-                        infoRow("声音", audio.displayName)
+                        LabeledContent("声音", value: audio.displayName)
                     }
                     if !info.subtitleStreams.isEmpty {
-                        infoRow("字幕", "\(info.subtitleStreams.count) 条 · 不保留", warning: true)
+                        LabeledContent("字幕", value: "\(info.subtitleStreams.count) 条 · 转换后不保留")
                     }
                 }
-            } else {
-                Text("还没识别出媒体信息")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
 
-            if let info = liveJob.mediaInfo, info.audioStreams.count > 1 {
-                Divider()
-                Text("音轨")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                Picker("音轨", selection: Binding(
-                    get: { liveJob.audioTrackIndex },
-                    set: { store.updateAudioTrack(job: liveJob, audioTrackIndex: $0) }
-                )) {
-                    ForEach(info.audioStreams) { stream in
-                        Text(stream.displayName).tag(Optional(stream.index))
+                if info.audioStreams.count > 1 {
+                    Section("音轨") {
+                        Picker("选择音轨", selection: Binding(
+                            get: { liveJob.audioTrackIndex },
+                            set: { store.updateAudioTrack(job: liveJob, audioTrackIndex: $0) }
+                        )) {
+                            ForEach(info.audioStreams) { stream in
+                                Text(stream.displayName).tag(Optional(stream.index))
+                            }
+                        }
+                        .disabled(liveJob.state == .running || liveJob.state == .done)
                     }
                 }
-                .pickerStyle(.menu)
-                .disabled(liveJob.state == .running || liveJob.state == .done)
             }
 
-            Divider()
+            if liveJob.state == .failed, let message = liveJob.errorMessage {
+                Section("错误") {
+                    Text(message)
+                        .foregroundStyle(.red)
+                }
+            }
 
-            HStack(spacing: 8) {
+            Section {
                 switch liveJob.state {
                 case .importing:
                     HStack(spacing: 6) {
@@ -591,114 +410,67 @@ private struct JobDetailView: View {
                     }
                 case .pending, .failed, .cancelled:
                     Button("开始转换") { store.start(job: liveJob) }
-                        .buttonStyle(.borderedProminent)
+                        .nativeButton(true)
                 case .running:
+                    ProgressView(value: liveJob.progress)
                     Button("取消", role: .destructive) { store.cancel(job: liveJob) }
-                        .buttonStyle(.bordered)
                 case .done:
-                    Button { Task { await saveToPhotos() } } label: {
-                        Text("存入相册")
+                    Button {
+                        Task { await saveToPhotos() }
+                    } label: {
+                        Label("存入相册", systemImage: "square.and.arrow.down")
                     }
-                    .buttonStyle(.borderedProminent)
+                    .nativeButton(true)
                     if let url = store.shareURL(job: liveJob) {
-                        ShareLink(item: url) { Text("分享") }
-                            .buttonStyle(.bordered)
+                        ShareLink(item: url) {
+                            Label("分享", systemImage: "square.and.arrow.up")
+                        }
                     }
                 }
-                Spacer()
-                Button("删除", role: .destructive) {
-                    store.remove(job: liveJob)
-                    dismiss()
-                }
-                .buttonStyle(.bordered)
             }
-            .font(.subheadline)
-        }
-        .padding(14)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .strokeBorder(Color.white.opacity(0.85), lineWidth: 1)
-        }
-    }
 
-    private var runningCard: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("转换中 \(Int(liveJob.progress * 100))%")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            ProgressView(value: liveJob.progress)
-                .tint(.blue)
+            Section {
+                Button("删除任务", role: .destructive) {
+                    showDeleteConfirm = true
+                }
+            }
         }
-        .padding(14)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .strokeBorder(Color.white.opacity(0.8), lineWidth: 1)
+        .navigationTitle("任务详情")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu {
+                    Button("删除任务", role: .destructive) {
+                        showDeleteConfirm = true
+                    }
+                } label: {
+                    Label("更多", systemImage: "ellipsis.circle")
+                }
+            }
         }
-    }
-
-    private var infoLine: String {
-        guard let info = liveJob.mediaInfo else { return "正在识别…" }
-        return "\(info.resolutionText) · \(info.durationText) · \(info.sizeText)"
-    }
-
-    private func infoRow(_ label: String, _ value: String, warning: Bool = false) -> some View {
-        HStack {
-            Text(label)
-                .foregroundStyle(.secondary)
-            Spacer()
-            Text(value)
-                .foregroundStyle(warning ? .orange : .primary)
+        .confirmationDialog("删除这个任务？", isPresented: $showDeleteConfirm, titleVisibility: .visible) {
+            Button("删除", role: .destructive) {
+                store.remove(job: liveJob)
+                dismiss()
+            }
+            Button("取消", role: .cancel) {}
         }
-        .font(.caption)
+        .alert("提示", isPresented: Binding(
+            get: { noticeText != nil },
+            set: { if !$0 { noticeText = nil } }
+        )) {
+            Button("好", role: .cancel) {}
+        } message: {
+            Text(noticeText ?? "")
+        }
     }
 
     private func saveToPhotos() async {
         do {
             try await store.saveToPhotos(job: liveJob)
-            alertText = "已存入相册"
+            noticeText = "已存入相册"
         } catch {
-            alertText = error.localizedDescription
+            noticeText = error.localizedDescription
         }
-    }
-}
-
-// MARK: - 状态徽章
-
-private struct StatusBadge: View {
-    let state: JobState
-
-    var body: some View {
-        Text(state.label)
-            .font(.caption2.weight(.semibold))
-            .padding(.horizontal, 7)
-            .padding(.vertical, 3)
-            .background(color.opacity(0.14), in: Capsule())
-            .foregroundStyle(color)
-    }
-
-    private var color: Color {
-        switch state {
-        case .importing: return .blue
-        case .pending: return .secondary
-        case .running: return .blue
-        case .done: return .green
-        case .failed: return .red
-        case .cancelled: return .secondary
-        }
-    }
-}
-
-private struct ModeBadge: View {
-    let mode: ConversionMode
-
-    var body: some View {
-        Text(mode.label)
-            .font(.caption2.weight(.semibold))
-            .padding(.horizontal, 7)
-            .padding(.vertical, 3)
-            .background(Color.green.opacity(0.14), in: Capsule())
-            .foregroundStyle(Color(red: 0.06, green: 0.43, blue: 0.34))
     }
 }
