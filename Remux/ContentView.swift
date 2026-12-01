@@ -35,6 +35,14 @@ private enum HomeRoute: Hashable {
     case paywall
 }
 
+private let downloadFeatures: [Feature] = [
+    Feature(id: "linkdl", name: "链接下载", sub: "粘贴就解析", icon: "link.badge.plus",
+            kicker: "抖音 · 快手 · 小红书 · B站 · X · TikTok",
+            title: "复制个链接\n直接拿走原片",
+            desc: "分享链接粘进来，自动认出平台、扒出无水印直链，下载完直接进相册。",
+            tags: ["自动识别平台", "无水印", "全程本机"], style: .wide)
+]
+
 private let movieFeatures: [Feature] = [
     Feature(id: "audio", name: "提取音频", sub: "直接提取 MP3", icon: "music.note",
             kicker: "MP3 · M4A · WAV · FLAC · ALAC", title: "提取音频\n格式随便转",
@@ -80,7 +88,7 @@ private let fileFeatures: [Feature] = [
             tags: ["RAR / 7z", "支持密码"], style: .tiny)
 ]
 
-private func allFeatures() -> [Feature] { movieFeatures + audioFeatures + fileFeatures }
+private func allFeatures() -> [Feature] { downloadFeatures + movieFeatures + audioFeatures + fileFeatures }
 private func feature(by id: String) -> Feature? { allFeatures().first { $0.id == id } }
 
 // ============================================================
@@ -98,6 +106,7 @@ struct ContentView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
                     capabilityLine
+                    downloadSection
                     movieSection
                     audioSection
                     fileSection
@@ -162,6 +171,15 @@ struct ContentView: View {
                 .font(.caption).foregroundStyle(.secondary)
         }
         .padding(.top, 2)
+    }
+
+    private var downloadSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            SectionTitle("下载")
+            LazyVGrid(columns: columns(2, spacing: 10), spacing: 10) {
+                ForEach(downloadFeatures) { f in FeatureCard(feature: f, action: { open(f) }) }
+            }
+        }
     }
 
     private var movieSection: some View {
@@ -415,6 +433,7 @@ private struct FeatureView: View {
 
     var body: some View {
         switch feature.id {
+        case "linkdl": AnyView(LinkDownloadView())
         case "audio", "audiofmt": AnyView(AudioFeatureView(feature: feature))
         case "gif": AnyView(GifFeatureView(feature: feature))
         case "ringtone": AnyView(RingtoneFeatureView(feature: feature))
@@ -1189,16 +1208,18 @@ private struct JobFlowView: View {
                     }
                 }
             }
-            Section("开始之前") {
+            Section {
                 HStack(alignment: .top, spacing: 12) {
                     Image(systemName: liveJob.mode == .remux ? "bolt.fill" : "gearshape.2.fill")
                         .font(.title2)
-                        .foregroundStyle(liveJob.mode == .remux ? .appMint : .orange)
+                        .foregroundStyle(liveJob.mode == .remux ? Color.appMint : Color.orange)
                     VStack(alignment: .leading, spacing: 5) {
                         Text(modeHeadline).font(.headline)
                         Text(modeDetail).font(.subheadline).foregroundStyle(.secondary)
                     }
                 }
+            } header: {
+                Text("开始之前")
             } footer: {
                 Text("画面和声音都原样保留，画质和原文件完全一样。")
             }
