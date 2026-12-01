@@ -23,7 +23,7 @@ jobs:
       - name: Build (unsigned)
         run: |
           xcodebuild -project Remux.xcodeproj \
-            -target Remux \
+            -scheme Remux \
             -configuration Release \
             -destination 'generic/platform=iOS' \
             -derivedDataPath build/DerivedData \
