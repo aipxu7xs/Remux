@@ -5,9 +5,13 @@ import Vision
 
 // MARK: - 主题（照抄原版秒转：近黑底 + 青绿主色）
 
-private extension Color {
+extension Color {
     static let appMint = Color(red: 0.306, green: 0.804, blue: 0.706)
     static let cardBg = Color(uiColor: .secondarySystemBackground)
+}
+
+extension ShapeStyle where Self == Color {
+    static var appMint: Color { Color(red: 0.306, green: 0.804, blue: 0.706) }
 }
 
 private enum CardStyle { case compact, wide, tiny }
@@ -165,7 +169,7 @@ struct ContentView: View {
             SectionTitle("影片")
             heroCard
             LazyVGrid(columns: columns(3, spacing: 10), spacing: 10) {
-                ForEach(movieFeatures) { FeatureCard(feature: $0) { open($0) } }
+                ForEach(movieFeatures) { f in FeatureCard(feature: f, action: { open(f) }) }
             }
         }
     }
@@ -174,7 +178,7 @@ struct ContentView: View {
         VStack(alignment: .leading, spacing: 12) {
             SectionTitle("音讯")
             LazyVGrid(columns: columns(2, spacing: 10), spacing: 10) {
-                ForEach(audioFeatures) { FeatureCard(feature: $0) { open($0) } }
+                ForEach(audioFeatures) { f in FeatureCard(feature: f, action: { open(f) }) }
             }
         }
     }
@@ -183,7 +187,7 @@ struct ContentView: View {
         VStack(alignment: .leading, spacing: 12) {
             SectionTitle("档案")
             LazyVGrid(columns: columns(4, spacing: 8), spacing: 8) {
-                ForEach(fileFeatures) { FeatureCard(feature: $0) { open($0) } }
+                ForEach(fileFeatures) { f in FeatureCard(feature: f, action: { open(f) }) }
             }
         }
     }
@@ -936,6 +940,26 @@ private struct ChoiceChip: View {
     }
 }
 
+extension View {
+    /// 原生按钮外观：iOS 26 用 Liquid Glass，低版本回退到 bordered
+    @ViewBuilder
+    func nativeButton(_ prominent: Bool = false) -> some View {
+        if #available(iOS 26.0, *) {
+            if prominent {
+                self.buttonStyle(.glassProminent).tint(.appMint)
+            } else {
+                self.buttonStyle(.glass).tint(.appMint)
+            }
+        } else {
+            if prominent {
+                self.buttonStyle(.borderedProminent).tint(.appMint)
+            } else {
+                self.buttonStyle(.bordered).tint(.appMint)
+            }
+        }
+    }
+}
+
 private struct StartButton: View {
     let disabled: Bool
     let action: () async -> Void
@@ -946,7 +970,7 @@ private struct StartButton: View {
             Text("开始").fontWeight(.semibold).frame(maxWidth: .infinity)
                 .padding(.vertical, 14)
                 .background(disabled ? Color.gray.opacity(0.3) : Color.appMint)
-                .foregroundStyle(disabled ? .secondary : .black)
+                .foregroundStyle(disabled ? Color.secondary : Color.black)
                 .clipShape(RoundedRectangle(cornerRadius: 14))
         }
         .buttonStyle(.plain)
@@ -983,11 +1007,11 @@ private struct RecentView: View {
     var body: some View {
         Group {
             if store.jobs.isEmpty {
-                ContentUnavailableView {
-                    Label("还没有视频", systemImage: "film.stack")
-                } description: {
-                    Text("回首页点「选一个影片」，剩下的交给秒转")
-                }
+                ContentUnavailableView(
+                    "还没有视频",
+                    systemImage: "film.stack",
+                    description: Text("回首页点「选一个影片」，剩下的交给秒转")
+                )
             } else {
                 List {
                     ForEach(store.jobs) { job in
@@ -1078,7 +1102,7 @@ private final class OCRService {
             request.usesLanguageCorrection = true
             let handler = VNImageRequestHandler(cgImage: cg, options: [:])
             try handler.perform([request])
-            let lines = (request.results ?? []).compactMap { $0.topCandidate(1)?.string }.filter { !$0.isEmpty }
+            let lines = (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }.filter { !$0.isEmpty }
             all.append(contentsOf: lines)
         }
         guard !all.isEmpty else { throw FeatureError.noTextFound }
