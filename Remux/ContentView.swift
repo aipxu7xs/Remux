@@ -32,7 +32,7 @@ private extension View {
 }
 
 // ============================================================
-// 主界面：NavigationStack + List + Section（系统原生结构）
+// 首页：像原版一样，一个大入口「选一个视频」+ 最近导入的文件
 // ============================================================
 
 struct ContentView: View {
@@ -41,53 +41,25 @@ struct ContentView: View {
     @State private var showFileImporter = false
     @State private var path = NavigationPath()
     @State private var noticeText: String?
-    @State private var searchText = ""
 
     var body: some View {
         NavigationStack(path: $path) {
             List {
                 sourceSection
-
-                if store.jobs.isEmpty {
-                    emptySection
-                } else {
-                    if !filteredActiveJobs.isEmpty {
-                        Section("进行中") {
-                            ForEach(filteredActiveJobs) { job in
-                                NavigationLink(value: job.id) {
-                                    JobRow(job: job, store: store)
-                                }
-                            }
-                        }
-                    }
-                    if !filteredFinishedJobs.isEmpty {
-                        Section("已完成") {
-                            ForEach(filteredFinishedJobs) { job in
-                                NavigationLink(value: job.id) {
-                                    JobRow(job: job, store: store)
-                                }
-                            }
-                        }
-                    }
-                }
+                recentSection
             }
-            .navigationTitle("Remux")
+            .navigationTitle("秒转")
             .navigationDestination(for: UUID.self) { jobID in
                 if let job = store.jobs.first(where: { $0.id == jobID }) {
-                    JobDetailView(job: job, store: store)
+                    JobFlowView(job: job, store: store)
                 }
             }
-            .searchable(text: $searchText, prompt: "搜索任务")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Menu {
-                        Button {
-                            showFileImporter = true
-                        } label: {
-                            Label("从文件 App 选", systemImage: "folder")
-                        }
+                    Button {
+                        showFileImporter = true
                     } label: {
-                        Label("添加", systemImage: "plus")
+                        Label("从文件选", systemImage: "folder")
                     }
                 }
             }
@@ -114,56 +86,77 @@ struct ContentView: View {
         }
     }
 
-    // MARK: 选片入口 — 系统 Button + PhotosPicker
-
+    // MARK: 主入口
     private var sourceSection: some View {
         Section {
             PhotosPicker(selection: $pickerItems, maxSelectionCount: 10, matching: .videos) {
-                Label("从相册选视频", systemImage: "photo.on.rectangle")
+                HStack(spacing: 14) {
+                    Image(systemName: "video.badge.plus")
+                        .font(.system(size: 26, weight: .medium))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("选一个视频")
+                            .font(.headline)
+                        Text("MKV / AVI 转 MP4，几秒就好")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .foregroundStyle(.tertiary)
+                        .font(.caption)
+                }
+                .padding(.vertical, 6)
             }
-            .nativeButton(true)
+            .buttonStyle(.plain)
 
             Button {
                 showFileImporter = true
             } label: {
-                Label("从文件 App 选", systemImage: "folder")
+                HStack(spacing: 14) {
+                    Image(systemName: "folder")
+                        .font(.system(size: 26, weight: .medium))
+                        .foregroundStyle(.blue)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("从「文件」选")
+                            .font(.headline)
+                        Text("也支持 MOV / WebM / M4V")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .foregroundStyle(.tertiary)
+                        .font(.caption)
+                }
+                .padding(.vertical, 6)
             }
-            .nativeButton()
+            .buttonStyle(.plain)
         } header: {
-            Text("添加视频")
+            Text("从这里开始")
         } footer: {
-            Text("MOV / MKV / AVI / WebM 转 MP4。全程在设备本地完成，视频不会上传。")
+            Text("全程在这台 iPhone 上完成，视频不上传。画面和声音原样保留，画质不变。")
         }
     }
 
-    // MARK: 空状态 — ContentUnavailableView
-
-    private var emptySection: some View {
+    // MARK: 最近导入
+    private var recentSection: some View {
         Section {
-            ContentUnavailableView {
-                Label("还没有任务", systemImage: "film")
-            } description: {
-                Text("从上方选一个视频，剩下的交给 Remux")
+            if store.jobs.isEmpty {
+                ContentUnavailableView {
+                    Label("还没有视频", systemImage: "film.stack")
+                } description: {
+                    Text("点上面「选一个视频」，剩下的交给秒转")
+                }
+            } else {
+                ForEach(store.jobs) { job in
+                    NavigationLink(value: job.id) {
+                        RecentJobRow(job: job, store: store)
+                    }
+                }
             }
+        } header: {
+            Text("最近导入的文件")
         }
-    }
-
-    // MARK: 过滤
-
-    private var filteredActiveJobs: [ConversionJob] {
-        let active = store.jobs.filter {
-            $0.state == .importing || $0.state == .pending || $0.state == .running
-        }
-        guard !searchText.isEmpty else { return active }
-        return active.filter { $0.fileName.localizedCaseInsensitiveContains(searchText) }
-    }
-
-    private var filteredFinishedJobs: [ConversionJob] {
-        let finished = store.jobs.filter {
-            $0.state == .done || $0.state == .failed || $0.state == .cancelled
-        }
-        guard !searchText.isEmpty else { return finished }
-        return finished.filter { $0.fileName.localizedCaseInsensitiveContains(searchText) }
     }
 
     private var allowedVideoTypes: [UTType] {
@@ -176,14 +169,12 @@ struct ContentView: View {
         return types
     }
 
-    // MARK: - 选片后的处理（已修复的导入逻辑，原样保留）
+    // MARK: - 选片后的处理（导入逻辑沿用已修好的版本，选片后立刻进详情）
 
-    /// 相册选片：先建占位任务（界面立即有反馈），逐个导入。
-    /// 每个 item 用自定义 ImportedVideo，在 Transferable 的 importing 闭包里立刻落盘，
-    /// 避免系统临时 URL 在闭包返回后失效。任何失败都写回任务，绝不再静默吞掉。
     private func stagePickerItems(_ items: [PhotosPickerItem]) async {
         for item in items {
             let jobID = store.addImportingJob(fileName: "正在读取视频…")
+            await MainActor.run { path.append(jobID) }
             do {
                 guard let imported = try await item.loadTransferable(type: ImportedVideo.self) else {
                     throw ImportError.emptyResult
@@ -200,6 +191,7 @@ struct ContentView: View {
         case .success(let urls):
             for url in urls {
                 let jobID = store.addImportingJob(fileName: url.lastPathComponent)
+                path.append(jobID)
                 do {
                     let staged = try stageOneFile(url)
                     store.completeImport(jobID: jobID, url: staged)
@@ -212,7 +204,6 @@ struct ContentView: View {
         }
     }
 
-    /// 文件 App 的 security-scoped URL：复制期间持有访问权，复制到自有目录后再释放。
     private func stageOneFile(_ url: URL) throws -> URL {
         let didAccess = url.startAccessingSecurityScopedResource()
         defer { if didAccess { url.stopAccessingSecurityScopedResource() } }
@@ -237,8 +228,6 @@ struct ContentView: View {
 
 // MARK: - 相册视频导入类型
 
-/// 自定义 Transferable：系统给视频的临时 URL 生命周期很短，必须在 importing 闭包里
-/// 立刻复制到 Remux 自有目录。返回的地址稳定，后续 probe / 转换都能用。
 private struct ImportedVideo: Transferable {
     let url: URL
 
@@ -249,8 +238,6 @@ private struct ImportedVideo: Transferable {
             let inbox = FileManager.default.temporaryDirectory
                 .appendingPathComponent("Remux/Inbox", isDirectory: true)
             try FileManager.default.createDirectory(at: inbox, withIntermediateDirectories: true)
-            // 相册文件名可能带 @、中文、空格等字符，ffprobe 命令行解析会失败。
-            // 落盘统一用纯 ASCII 安全名，原始显示名由占位任务保留在 ConversionJob.fileName。
             let ext = received.file.pathExtension.isEmpty ? "mov" : received.file.pathExtension
             let safeName = "import-\(UUID().uuidString).\(ext)"
             let destination = inbox.appendingPathComponent(safeName)
@@ -272,10 +259,10 @@ private enum ImportError: LocalizedError {
 }
 
 // ============================================================
-// 任务行：List 原生行 + swipeActions
+// 最近文件列表行
 // ============================================================
 
-private struct JobRow: View {
+private struct RecentJobRow: View {
     let job: ConversionJob
     @ObservedObject var store: ConversionStore
 
@@ -284,58 +271,39 @@ private struct JobRow: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 5) {
             HStack {
                 Text(liveJob.fileName)
-                    .font(.headline)
+                    .font(.body)
                     .lineLimit(1)
                 Spacer()
+                if liveJob.state == .done {
+                    Image(systemName: "checkmark.circle.fill")
+                        .foregroundStyle(.green)
+                }
+            }
+            HStack(spacing: 8) {
                 Text(liveJob.state.label)
-                    .font(.caption)
-                    .foregroundStyle(stateColor)
+                if let info = liveJob.mediaInfo {
+                    Text("·")
+                    Text(info.durationText)
+                    Text("·")
+                    Text(info.resolutionText)
+                }
             }
-            Text(infoLine)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            if liveJob.state == .importing || liveJob.state == .running {
-                ProgressView(value: liveJob.progress)
-            }
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
         }
-        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-            Button(role: .destructive) {
-                store.remove(job: liveJob)
-            } label: {
-                Label("删除", systemImage: "trash")
-            }
-        }
-    }
-
-    private var infoLine: String {
-        switch liveJob.state {
-        case .importing: return "正在导入到 Remux"
-        case .failed: return liveJob.errorMessage ?? "导入失败"
-        default: break
-        }
-        guard let info = liveJob.mediaInfo else { return "正在识别…" }
-        return "\(liveJob.mode.label) · \(info.resolutionText) · \(info.durationText) · \(info.sizeText)"
-    }
-
-    private var stateColor: Color {
-        switch liveJob.state {
-        case .importing: return .blue
-        case .pending, .cancelled: return .secondary
-        case .running: return .blue
-        case .done: return .green
-        case .failed: return .red
-        }
+        .padding(.vertical, 2)
     }
 }
 
 // ============================================================
-// 详情页：Form + Section + LabeledContent
+// 任务向导页：按状态渲染成 识别 → 开始之前 → 转换 → 完成/失败
 // ============================================================
 
-private struct JobDetailView: View {
+private struct JobFlowView: View {
     let job: ConversionJob
     @ObservedObject var store: ConversionStore
 
@@ -348,16 +316,134 @@ private struct JobDetailView: View {
     }
 
     var body: some View {
-        Form {
+        content
+            .navigationTitle("任务详情")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu {
+                        Button("重新识别", systemImage: "arrow.triangle.2.circlepath") {
+                            store.reprobe(job: liveJob)
+                        }
+                        Button("删除任务", systemImage: "trash", role: .destructive) {
+                            showDeleteConfirm = true
+                        }
+                    } label: {
+                        Image(systemName: "ellipsis.circle")
+                    }
+                }
+            }
+            .confirmationDialog("删除这个任务？", isPresented: $showDeleteConfirm, titleVisibility: .visible) {
+                Button("删除", role: .destructive) {
+                    store.remove(job: liveJob)
+                    dismiss()
+                }
+                Button("取消", role: .cancel) {}
+            }
+            .alert("提示", isPresented: Binding(
+                get: { noticeText != nil },
+                set: { if !$0 { noticeText = nil } }
+            )) {
+                Button("好", role: .cancel) {}
+            } message: {
+                Text(noticeText ?? "")
+            }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch liveJob.state {
+        case .importing:
+            preparingView
+        case .pending:
+            if liveJob.mediaInfo == nil {
+                recognizingView
+            } else {
+                readyView
+            }
+        case .running:
+            runningView
+        case .done:
+            doneView
+        case .failed:
+            failedView
+        case .cancelled:
+            cancelledView
+        }
+    }
+
+    // ① 正在准备文件
+    private var preparingView: some View {
+        VStack(spacing: 14) {
+            ProgressView()
+                .controlSize(.large)
+            Text("正在准备文件")
+                .font(.headline)
+            Text("正在读取「\(liveJob.fileName)」")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding()
+    }
+
+    // ② 正在识别
+    private var recognizingView: some View {
+        VStack(spacing: 14) {
+            ProgressView()
+                .controlSize(.large)
+            Text("正在识别")
+                .font(.headline)
+            Text("正在这台 iPhone 上看格式，识别全程在本机完成")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding()
+    }
+
+    // ③ 开始之前：识别结果 + 转换方式 + 开始按钮
+    private var readyView: some View {
+        List {
             Section {
-                LabeledContent("状态", value: liveJob.state.label)
-                LabeledContent("模式", value: liveJob.mode.label)
-                if let info = liveJob.mediaInfo {
-                    LabeledContent("时长", value: info.durationText)
-                    LabeledContent("大小", value: info.sizeText)
+                HStack(spacing: 12) {
+                    Image(systemName: "film")
+                        .font(.title2)
+                        .foregroundStyle(.blue)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(liveJob.fileName)
+                            .font(.headline)
+                            .lineLimit(2)
+                        if let info = liveJob.mediaInfo {
+                            Text("\(info.resolutionText) · \(info.durationText) · \(info.sizeText)")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
                 }
             } header: {
-                Text("文件")
+                Text("这个文件")
+            }
+
+            Section {
+                HStack(alignment: .top, spacing: 12) {
+                    Image(systemName: liveJob.mode == .remux ? "bolt.fill" : "gearshape.2.fill")
+                        .font(.title2)
+                        .foregroundStyle(liveJob.mode == .remux ? .green : .orange)
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text(modeHeadline)
+                            .font(.headline)
+                        Text(modeDetail)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            } header: {
+                Text("开始之前")
+            } footer: {
+                Text("画面和声音都原样保留，画质和原文件完全一样。")
             }
 
             if let info = liveJob.mediaInfo {
@@ -369,14 +455,8 @@ private struct JobDetailView: View {
                     ForEach(info.audioStreams) { audio in
                         LabeledContent("声音", value: audio.displayName)
                     }
-                    if !info.subtitleStreams.isEmpty {
-                        LabeledContent("字幕", value: "\(info.subtitleStreams.count) 条 · 转换后不保留")
-                    }
-                }
-
-                if info.audioStreams.count > 1 {
-                    Section("音轨") {
-                        Picker("选择音轨", selection: Binding(
+                    if info.audioStreams.count > 1 {
+                        Picker("用哪条声音", selection: Binding(
                             get: { liveJob.audioTrackIndex },
                             set: { store.updateAudioTrack(job: liveJob, audioTrackIndex: $0) }
                         )) {
@@ -384,89 +464,177 @@ private struct JobDetailView: View {
                                 Text(stream.displayName).tag(Optional(stream.index))
                             }
                         }
-                        .disabled(liveJob.state == .running || liveJob.state == .done)
                     }
-                }
-            }
-
-            if liveJob.state == .failed, let message = liveJob.errorMessage {
-                Section("错误") {
-                    Text(message)
-                        .foregroundStyle(.red)
-                }
-            }
-
-            Section {
-                switch liveJob.state {
-                case .importing:
-                    HStack(spacing: 6) {
-                        ProgressView()
-                            .controlSize(.small)
-                        Text("正在导入…")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                case .pending, .failed, .cancelled:
-                    Button("开始转换") { store.start(job: liveJob) }
-                        .nativeButton(true)
-                case .running:
-                    ProgressView(value: liveJob.progress)
-                    Button("取消", role: .destructive) { store.cancel(job: liveJob) }
-                case .done:
-                    Button {
-                        Task { await saveToPhotos() }
-                    } label: {
-                        Label("存入相册", systemImage: "square.and.arrow.down")
-                    }
-                    .nativeButton(true)
-                    if let url = store.shareURL(job: liveJob) {
-                        ShareLink(item: url) {
-                            Label("分享", systemImage: "square.and.arrow.up")
-                        }
+                    if !info.subtitleStreams.isEmpty {
+                        LabeledContent("字幕", value: "\(info.subtitleStreams.count) 条 · 不保留")
                     }
                 }
             }
 
             Section {
-                Button("删除任务", role: .destructive) {
-                    showDeleteConfirm = true
-                }
-            }
-        }
-        .navigationTitle("任务详情")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Menu {
-                    Button("删除任务", role: .destructive) {
-                        showDeleteConfirm = true
-                    }
+                Button {
+                    store.start(job: liveJob)
                 } label: {
-                    Label("更多", systemImage: "ellipsis.circle")
+                    Label("开始", systemImage: "play.fill")
+                        .frame(maxWidth: .infinity)
                 }
+                .nativeButton(true)
+            } footer: {
+                Text("可以切到别的 App，转换会继续")
             }
         }
-        .confirmationDialog("删除这个任务？", isPresented: $showDeleteConfirm, titleVisibility: .visible) {
-            Button("删除", role: .destructive) {
-                store.remove(job: liveJob)
-                dismiss()
+    }
+
+    // ④ 转换中
+    private var runningView: some View {
+        VStack(spacing: 20) {
+            Image(systemName: liveJob.mode == .remux ? "bolt.fill" : "gearshape.2.fill")
+                .font(.system(size: 52))
+                .foregroundStyle(liveJob.mode == .remux ? .green : .orange)
+
+            Text(liveJob.mode == .remux ? "正在换壳" : "正在逐帧转换视频")
+                .font(.title3, weight: .semibold)
+
+            ProgressView(value: liveJob.progress)
+                .progressViewStyle(.linear)
+
+            Text("可以切到别的 App，转换会继续")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+
+            Spacer()
+
+            Button("取消转换", role: .destructive) {
+                store.cancel(job: liveJob)
             }
-            Button("取消", role: .cancel) {}
+            .nativeButton()
         }
-        .alert("提示", isPresented: Binding(
-            get: { noticeText != nil },
-            set: { if !$0 { noticeText = nil } }
-        )) {
-            Button("好", role: .cancel) {}
-        } message: {
-            Text(noticeText ?? "")
+        .padding(24)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    // ⑤ 完成
+    private var doneView: some View {
+        VStack(spacing: 18) {
+            Image(systemName: "checkmark.circle.fill")
+                .font(.system(size: 56))
+                .foregroundStyle(.green)
+
+            Text("转好了")
+                .font(.title2, weight: .semibold)
+
+            Text("文件已经存好，可以随时取用")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+
+            if let url = store.shareURL(job: liveJob) {
+                ShareLink(item: url) {
+                    Label("分享这个文件", systemImage: "square.and.arrow.up")
+                        .frame(maxWidth: .infinity)
+                }
+                .nativeButton(true)
+            }
+
+            Button {
+                Task { await saveToPhotos() }
+            } label: {
+                Label("存到相册", systemImage: "square.and.arrow.down")
+                    .frame(maxWidth: .infinity)
+            }
+            .nativeButton()
+
+            Spacer()
+
+            Button("再转一个") { dismiss() }
+                .nativeButton()
         }
+        .padding(24)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    // ⑥ 失败：给明确引导，而不是干巴巴一句错误
+    private var failedView: some View {
+        VStack(spacing: 16) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .font(.system(size: 52))
+                .foregroundStyle(.orange)
+
+            Text("读不出这个文件的格式信息")
+                .font(.title3, weight: .semibold)
+
+            Text(failureGuidance)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+
+            if let message = liveJob.errorMessage {
+                Text(message)
+                    .font(.caption)
+                    .foregroundStyle(.tertiary)
+                    .multilineTextAlignment(.center)
+            }
+
+            Spacer()
+
+            if liveJob.sourceURL != nil {
+                Button {
+                    store.reprobe(job: liveJob)
+                } label: {
+                    Label("重新识别", systemImage: "arrow.triangle.2.circlepath")
+                        .frame(maxWidth: .infinity)
+                }
+                .nativeButton(true)
+            }
+
+            Button("回首页重新选文件") { dismiss() }
+                .nativeButton()
+        }
+        .padding(24)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var cancelledView: some View {
+        VStack(spacing: 18) {
+            Image(systemName: "stop.circle")
+                .font(.system(size: 52))
+                .foregroundStyle(.secondary)
+            Text("已取消")
+                .font(.title3, weight: .semibold)
+            Spacer()
+            Button("回首页") { dismiss() }
+                .nativeButton()
+        }
+        .padding(24)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    // MARK: 文案
+
+    private var modeHeadline: String {
+        switch liveJob.mode {
+        case .remux: return "几秒就好 · 画质不变"
+        case .audioOnly: return "声音换通用格式 · 画质不变"
+        case .fullReencode: return "要逐帧转换，多等一会儿"
+        }
+    }
+
+    private var modeDetail: String {
+        switch liveJob.mode {
+        case .remux: return "只换容器，画面和声音原样搬过去，一帧都没动"
+        case .audioOnly: return "画面原样复制，只把声音转成通用格式"
+        case .fullReencode: return "画面本身 iPhone 放不了，要一帧一帧转换，画质不变"
+        }
+    }
+
+    private var failureGuidance: String {
+        "多半不是文件坏了，是 iPhone 不认这种格式：MKV、AVI、FLV、WEBM 自带的播放器放不了。点「重新识别」再试一次，或回首页换个视频。"
     }
 
     private func saveToPhotos() async {
         do {
             try await store.saveToPhotos(job: liveJob)
-            noticeText = "已存入相册"
+            noticeText = "已存到相册"
         } catch {
             noticeText = error.localizedDescription
         }

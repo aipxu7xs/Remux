@@ -86,6 +86,16 @@ public final class ConversionStore: ObservableObject {
         }
     }
 
+    /// 失败后重试识别：重新跑 probe，成功则回到待转换并填好信息。
+    public func reprobe(job: ConversionJob) {
+        guard let index = jobs.firstIndex(where: { $0.id == job.id }),
+              let url = jobs[index].sourceURL else { return }
+        jobs[index].state = .pending
+        jobs[index].errorMessage = nil
+        jobs[index].mediaInfo = nil
+        probeAndFill(jobID: job.id, url: url)
+    }
+
     // MARK: - 音轨
 
     /// 用户换了音轨后，模式按新音轨重新定。
