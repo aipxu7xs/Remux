@@ -145,7 +145,7 @@ public final class FeatureEngine: @unchecked Sendable {
                AVSampleRateKey: 44100, AVLinearPCMBitDepthKey: 16, AVLinearPCMIsFloatKey: false]
         let reader = try AVAssetReader(asset: asset)
         let outputSettings: [String: Any] = settings
-        reader.addOutput(AVAssetReaderTrackOutput(track: track, outputSettings: outputSettings))
+        reader.add(AVAssetReaderTrackOutput(track: track, outputSettings: outputSettings))
 
         let ext = format.ext
         let output = uniqueURL(source.deletingPathExtension().lastPathComponent, ext: ext)
@@ -154,7 +154,7 @@ public final class FeatureEngine: @unchecked Sendable {
             ? [AVFormatIDKey: kAudioFormatAppleLossless, AVNumberOfChannelsKey: 2,
                AVSampleRateKey: 44100, AVEncoderBitDepthHintKey: 16]
             : settings
-        writer.addInput(AVAssetWriterInput(mediaType: .audio, outputSettings: writerSettings))
+        writer.add(AVAssetWriterInput(mediaType: .audio, outputSettings: writerSettings))
 
         guard let readerOutput = reader.outputs.first, let writerInput = writer.inputs.first else {
             throw FeatureError.exportFailed("音频管线创建失败")
@@ -299,7 +299,7 @@ public final class FeatureEngine: @unchecked Sendable {
         exporter.outputFileType = .m4a
         exporter.audioMix = mix
         exporter.exportAsynchronously {
-            progress(exporter.progress)
+            progress(Double(exporter.progress))
         }
         // 等待完成
         while exporter.status == .waiting || exporter.status == .exporting {
@@ -321,8 +321,8 @@ public final class FeatureEngine: @unchecked Sendable {
         let data = renderer.pdfData { context in
             for image in images {
                 context.beginPage()
-                let maxW = 595 - 40
-                let maxH = 842 - 40
+                let maxW: CGFloat = 595 - 40
+                let maxH: CGFloat = 842 - 40
                 let scale = min(maxW / image.size.width, maxH / image.size.height)
                 let w = image.size.width * scale
                 let h = image.size.height * scale
