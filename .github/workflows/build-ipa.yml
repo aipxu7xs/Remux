@@ -18,11 +18,11 @@ jobs:
         run: python3 tools/make_icons.py
 
       - name: Resolve Swift packages
-        run: xcodebuild -resolvePackageDependencies -project Remux/Remux.xcodeproj
+        run: xcodebuild -resolvePackageDependencies -project Remux.xcodeproj
 
       - name: Build (unsigned)
         run: |
-          xcodebuild -project Remux/Remux.xcodeproj \
+          xcodebuild -project Remux.xcodeproj \
             -target Remux \
             -configuration Release \
             -destination 'generic/platform=iOS' \
