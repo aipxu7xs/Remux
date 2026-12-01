@@ -454,7 +454,7 @@ struct LinkDownloadView: View {
             VStack(spacing: 2) {
                 Text(c.quality).font(.caption2).fontWeight(.semibold)
                 if c.watermarkFree {
-                    Text("无水印").font(.system(size: 9)).foregroundStyle(on ? Color.black.opacity(0.6) : .tertiary)
+                    Text("无水印").font(.system(size: 9)).foregroundStyle(on ? Color.black.opacity(0.6) : Color.secondary)
                 }
             }
             .frame(maxWidth: .infinity)
