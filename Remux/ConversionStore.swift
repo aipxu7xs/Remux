@@ -34,7 +34,10 @@ public final class ConversionStore: ObservableObject {
             return
         }
         jobs[index].sourceURL = url
-        jobs[index].fileName = url.lastPathComponent
+        // 相册导入用的是 ASCII 安全文件名，保留占位任务里的原始显示名（如 @bacon_she_reel...）
+        if jobs[index].fileName == "正在读取视频…" || jobs[index].fileName.isEmpty {
+            jobs[index].fileName = url.lastPathComponent
+        }
         jobs[index].state = .pending
         probeAndFill(jobID: jobID, url: url)
     }

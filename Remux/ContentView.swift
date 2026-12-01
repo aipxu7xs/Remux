@@ -249,13 +249,11 @@ private struct ImportedVideo: Transferable {
             let inbox = FileManager.default.temporaryDirectory
                 .appendingPathComponent("Remux/Inbox", isDirectory: true)
             try FileManager.default.createDirectory(at: inbox, withIntermediateDirectories: true)
-            let name = received.file.lastPathComponent.isEmpty
-                ? "video-\(UUID().uuidString.prefix(8)).mov"
-                : received.file.lastPathComponent
-            let destination = inbox.appendingPathComponent(name)
-            if FileManager.default.fileExists(atPath: destination.path) {
-                try FileManager.default.removeItem(at: destination)
-            }
+            // 相册文件名可能带 @、中文、空格等字符，ffprobe 命令行解析会失败。
+            // 落盘统一用纯 ASCII 安全名，原始显示名由占位任务保留在 ConversionJob.fileName。
+            let ext = received.file.pathExtension.isEmpty ? "mov" : received.file.pathExtension
+            let safeName = "import-\(UUID().uuidString).\(ext)"
+            let destination = inbox.appendingPathComponent(safeName)
             try FileManager.default.copyItem(at: received.file, to: destination)
             return ImportedVideo(url: destination)
         }
