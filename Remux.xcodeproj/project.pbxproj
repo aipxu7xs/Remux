@@ -10,10 +10,12 @@
 		9D1BEAC03422D61880944B6A /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F38ABC0D3D42A89FAB27CA8 /* ContentView.swift */; };
 		5A2C848EC6EAA4DD677183DA /* ConversionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F466E951863CE3ED29B5D58C /* ConversionStore.swift */; };
 		6C3A996D53779CE9013D5D02 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36CA909FF4C6EA01F2F07048 /* Models.swift */; };
+		AF11EEE5781E486B8240A645 /* FeatureEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6683F985E1E74BA18BA5B75A /* FeatureEngine.swift */; };
 		B548E8A33CAD2C3020C9397C /* MediaProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22102101AA1A44F7294EF343 /* MediaProbe.swift */; };
 		0DE98B1847B40BC16223D540 /* ConversionEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B755B9511A28807C4F2DD36 /* ConversionEngine.swift */; };
 		02301CD2B2E855696482AD78 /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF76E4DADFD380B8654A8172 /* ShareViewController.swift */; };
 		5C4D8A3DC74D22996FCCA055 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36CA909FF4C6EA01F2F07048 /* Models.swift */; };
+		E0959A83BC4B411890544A1E /* FeatureEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6683F985E1E74BA18BA5B75A /* FeatureEngine.swift */; };
 		4D0A3996B1BA0D39AAB54896 /* MediaProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22102101AA1A44F7294EF343 /* MediaProbe.swift */; };
 		39CCC961228D893F20B8056F /* ConversionEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B755B9511A28807C4F2DD36 /* ConversionEngine.swift */; };
 		7F1DBEBCCF76E7D27213798B /* ffmpegkit in Frameworks */ = {isa = PBXBuildFile; productRef = D5B9791B4594F7D8530D964A /* ffmpegkit */; };
@@ -42,6 +44,7 @@
 		A838CAE9D75B72A2CC495F3D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		392DB8630F4760F2AF9A409C /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		36CA909FF4C6EA01F2F07048 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+		6683F985E1E74BA18BA5B75A /* FeatureEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeatureEngine.swift; sourceTree = "<group>"; };
 		22102101AA1A44F7294EF343 /* MediaProbe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaProbe.swift; sourceTree = "<group>"; };
 		7B755B9511A28807C4F2DD36 /* ConversionEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversionEngine.swift; sourceTree = "<group>"; };
 		EF76E4DADFD380B8654A8172 /* ShareViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareViewController.swift; sourceTree = "<group>"; };
@@ -77,6 +80,7 @@
 		); path = Remux; sourceTree = "<group>"; };
 		1936F66373FBFF0BD3BC8DAA /* Shared */ = {isa = PBXGroup; children = (
 			36CA909FF4C6EA01F2F07048 /* Models.swift */,
+			6683F985E1E74BA18BA5B75A /* FeatureEngine.swift */,
 			22102101AA1A44F7294EF343 /* MediaProbe.swift */,
 			7B755B9511A28807C4F2DD36 /* ConversionEngine.swift */,
 		); path = Shared; sourceTree = "<group>"; };
@@ -147,12 +151,14 @@
 			6C3A996D53779CE9013D5D02 /* Models.swift in Sources */,
 			B548E8A33CAD2C3020C9397C /* MediaProbe.swift in Sources */,
 			0DE98B1847B40BC16223D540 /* ConversionEngine.swift in Sources */,
+			AF11EEE5781E486B8240A645 /* FeatureEngine.swift in Sources */,
 		); runOnlyForDeploymentPostprocessing = 0; };
 		860DFB3A01CA924A366ECB1C /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (
 			02301CD2B2E855696482AD78 /* ShareViewController.swift in Sources */,
 			5C4D8A3DC74D22996FCCA055 /* Models.swift in Sources */,
 			4D0A3996B1BA0D39AAB54896 /* MediaProbe.swift in Sources */,
 			39CCC961228D893F20B8056F /* ConversionEngine.swift in Sources */,
+			E0959A83BC4B411890544A1E /* FeatureEngine.swift in Sources */,
 		); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXSourcesBuildPhase section */
 
