@@ -493,7 +493,8 @@ private struct JobFlowView: View {
                 .foregroundStyle(liveJob.mode == .remux ? .green : .orange)
 
             Text(liveJob.mode == .remux ? "正在换壳" : "正在逐帧转换视频")
-                .font(.title3, weight: .semibold)
+                .font(.title3)
+                .fontWeight(.semibold)
 
             ProgressView(value: liveJob.progress)
                 .progressViewStyle(.linear)
@@ -522,7 +523,8 @@ private struct JobFlowView: View {
                 .foregroundStyle(.green)
 
             Text("转好了")
-                .font(.title2, weight: .semibold)
+                .font(.title2)
+                .fontWeight(.semibold)
 
             Text("文件已经存好，可以随时取用")
                 .font(.subheadline)
@@ -561,7 +563,8 @@ private struct JobFlowView: View {
                 .foregroundStyle(.orange)
 
             Text("读不出这个文件的格式信息")
-                .font(.title3, weight: .semibold)
+                .font(.title3)
+                .fontWeight(.semibold)
 
             Text(failureGuidance)
                 .font(.subheadline)
@@ -600,7 +603,8 @@ private struct JobFlowView: View {
                 .font(.system(size: 52))
                 .foregroundStyle(.secondary)
             Text("已取消")
-                .font(.title3, weight: .semibold)
+                .font(.title3)
+                .fontWeight(.semibold)
             Spacer()
             Button("回首页") { dismiss() }
                 .nativeButton()
