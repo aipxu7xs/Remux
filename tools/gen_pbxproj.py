@@ -82,8 +82,18 @@ FILE_REFS = {}   # filename -> uuid
 BUILD_FILES = {}  # (target, filename) -> uuid
 
 
-def fileref(name):
-    return uid("PBXFileReference:" + name)
+SHARED_NAMES = {name for _, name, _ in SHARED_FILES}
+
+
+def fileref(group, name):
+    return uid("PBXFileReference:" + group + "/" + name)
+
+
+def fref_for(target, name):
+    # shared sources live in the Shared group; everything else in the target's own group
+    if name in SHARED_NAMES:
+        return fileref("Shared", name)
+    return fileref("Remux" if target == "Remux" else "RemuxShareExtension", name)
 
 
 def buildfile(target, name):
@@ -118,13 +128,13 @@ for f in APP_SOURCES:
     bf = buildfile("Remux", f)
     BUILD_FILES[("Remux", f)] = bf
     add("\t\t%s /* %s in Sources */ = {isa = PBXBuildFile; fileRef = %s /* %s */; };"
-        % (bf, f, fileref(f), f))
+        % (bf, f, fref_for("Remux", f), f))
 # ext sources
 for f in EXT_SOURCES:
     bf = buildfile("RemuxShareExtension", f)
     BUILD_FILES[("RemuxShareExtension", f)] = bf
     add("\t\t%s /* %s in Sources */ = {isa = PBXBuildFile; fileRef = %s /* %s */; };"
-        % (bf, f, fileref(f), f))
+        % (bf, f, fref_for("RemuxShareExtension", f), f))
 # frameworks (ffmpegkit product, both targets)
 for t in ("Remux", "RemuxShareExtension"):
     bf = buildfile(t, "ffmpegkit")
@@ -136,12 +146,12 @@ for f in APP_RESOURCES:
     bf = buildfile("Remux", f)
     BUILD_FILES[("Remux", f)] = bf
     add("\t\t%s /* %s in Resources */ = {isa = PBXBuildFile; fileRef = %s /* %s */; };"
-        % (bf, f, fileref(f), f))
+        % (bf, f, fref_for("Remux", f), f))
 for f in EXT_RESOURCES:
     bf = buildfile("RemuxShareExtension", f)
     BUILD_FILES[("RemuxShareExtension", f)] = bf
     add("\t\t%s /* %s in Resources */ = {isa = PBXBuildFile; fileRef = %s /* %s */; };"
-        % (bf, f, fileref(f), f))
+        % (bf, f, fref_for("RemuxShareExtension", f), f))
 # embed app extension
 bf = buildfile("Remux", "RemuxShareExtension.appex")
 BUILD_FILES[("Remux", "RemuxShareExtension.appex")] = bf
@@ -169,9 +179,9 @@ add("")
 # ================================================================ PBXFileReference
 section("PBXFileReference")
 for group, name, ftype in APP_FILES + SHARED_FILES + EXT_FILES:
-    FILE_REFS[name] = fileref(name)
+    FILE_REFS[(group, name)] = fileref(group, name)
     add("\t\t%s /* %s */ = {isa = PBXFileReference; lastKnownFileType = %s; path = %s; sourceTree = \"<group>\"; };"
-        % (fileref(name), name, ftype, name))
+        % (fileref(group, name), name, ftype, name))
 add("\t\t%s /* Remux.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Remux.app; sourceTree = BUILT_PRODUCTS_DIR; };"
     % P["appProduct"])
 add("\t\t%s /* RemuxShareExtension.appex */ = {isa = PBXFileReference; explicitFileType = wrapper.app-extension; includeInIndex = 0; path = RemuxShareExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };"
@@ -198,15 +208,15 @@ for g in (P["appGroup"], P["sharedGroup"], P["extGroup"], P["productsGroup"]):
 add("\t\t); sourceTree = \"<group>\"; };")
 add("\t\t%s /* Remux */ = {isa = PBXGroup; children = (" % P["appGroup"])
 for group, name, _ in APP_FILES:
-    add("\t\t\t%s /* %s */," % (fileref(name), name))
+    add("\t\t\t%s /* %s */," % (fileref(group, name), name))
 add("\t\t); path = Remux; sourceTree = \"<group>\"; };")
 add("\t\t%s /* Shared */ = {isa = PBXGroup; children = (" % P["sharedGroup"])
 for group, name, _ in SHARED_FILES:
-    add("\t\t\t%s /* %s */," % (fileref(name), name))
+    add("\t\t\t%s /* %s */," % (fileref(group, name), name))
 add("\t\t); path = Shared; sourceTree = \"<group>\"; };")
 add("\t\t%s /* RemuxShareExtension */ = {isa = PBXGroup; children = (" % P["extGroup"])
 for group, name, _ in EXT_FILES:
-    add("\t\t\t%s /* %s */," % (fileref(name), name))
+    add("\t\t\t%s /* %s */," % (fileref(group, name), name))
 add("\t\t); path = RemuxShareExtension; sourceTree = \"<group>\"; };")
 add("\t\t%s /* Products */ = {isa = PBXGroup; children = (" % P["productsGroup"])
 add("\t\t\t%s /* Remux.app */," % P["appProduct"])
