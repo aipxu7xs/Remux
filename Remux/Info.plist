@@ -24,6 +24,10 @@
 	<true/>
 	<key>UILaunchScreen</key>
 	<dict/>
+	<key>UIFileSharingEnabled</key>
+	<true/>
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<true/>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Remux needs permission to save converted videos to your photo library.</string>
 	<key>UIBackgroundModes</key>

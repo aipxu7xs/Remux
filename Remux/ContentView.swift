@@ -822,6 +822,9 @@ private struct LivePhotoFeatureView: View {
     @State private var showImporter = false
     @State private var pickerItems: [PhotosPickerItem] = []
     @State private var moment: Double = 0
+    @State private var working = false
+    @State private var message = ""
+    @State private var isError = false
 
     var body: some View {
         FeaturePageShell(feature: feature) {
@@ -836,11 +839,32 @@ private struct LivePhotoFeatureView: View {
                 }
                 Text("这一刻前后各一秒半，凑成实况照片的三秒，做好就存进相册。")
                     .font(.caption).foregroundStyle(.secondary)
-                StartButton(disabled: pickedURLs.isEmpty) {
-                    // 实况照片生成需要 PHLivePhoto 资源对，后续版本接入
+                StartButton(disabled: pickedURLs.isEmpty || working) {
+                    guard let src = pickedURLs.first else { return }
+                    working = true
+                    isError = false
+                    message = "正在抽帧、裁片段…"
+                    do {
+                        let result = try await LivePhotoEngine.make(from: src, moment: moment)
+                        message = "存进相册了，覆盖 \(String(format: "%.1f", result.covered)) 秒。打开「照片」按住这张就会动。"
+                    } catch {
+                        isError = true
+                        message = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+                    }
+                    working = false
                 }
-                Text("这个功能的转换正在接入中；视频转 MP4 已经可以正常使用。")
-                    .font(.caption2).foregroundStyle(.tertiary)
+                if working {
+                    HStack(spacing: 8) {
+                        ProgressView().tint(.appMint)
+                        Text("处理中，别退出").font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+                if !message.isEmpty {
+                    Text(message)
+                        .font(.caption)
+                        .foregroundStyle(isError ? Color.orange : Color.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
         }
     }
@@ -852,18 +876,70 @@ private struct UnzipFeatureView: View {
     let feature: Feature
     @State private var pickedURLs: [URL] = []
     @State private var showImporter = false
+    @State private var working = false
     @State private var message = ""
+    @State private var isError = false
+    @State private var result: ArchiveResult?
 
     var body: some View {
         FeaturePageShell(feature: feature) {
             VStack(alignment: .leading, spacing: 14) {
                 FilePickRow(title: "从「文件」选压缩包", urls: $pickedURLs, showImporter: $showImporter)
-                Text("ZIP、RAR、7z 都打得开，带密码的也能试着解。")
+                Text("ZIP 都能解，文件名带中文也不乱码。RAR / 7z 是另外的算法，暂时解不开。")
                     .font(.caption).foregroundStyle(.secondary)
-                StartButton(disabled: pickedURLs.isEmpty) {
-                    message = "这个功能的转换正在接入中；视频转 MP4 已经可以正常使用。"
+                StartButton(disabled: pickedURLs.isEmpty || working) {
+                    guard let src = pickedURLs.first else { return }
+                    working = true
+                    isError = false
+                    result = nil
+                    message = "正在解压…"
+                    do {
+                        let r = try await Task.detached(priority: .userInitiated) {
+                            try ArchiveEngine.extract(zip: src)
+                        }.value
+                        result = r
+                        let mb = Double(r.totalBytes) / 1_048_576.0
+                        message = "解出 \(r.fileCount) 个文件，共 \(String(format: "%.1f", mb)) MB"
+                    } catch {
+                        isError = true
+                        message = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+                    }
+                    working = false
                 }
-                if !message.isEmpty { Text(message).font(.caption).foregroundStyle(.orange) }
+                if working {
+                    HStack(spacing: 8) {
+                        ProgressView().tint(.appMint)
+                        Text("解压中，大包会慢一点").font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+                if !message.isEmpty {
+                    Text(message)
+                        .font(.caption)
+                        .foregroundStyle(isError ? Color.orange : Color.secondary)
+                }
+                if let r = result {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("解出来的东西").font(.headline)
+                        Text("在「文件」App → 我的 iPhone → 秒转 → Unzipped/\(r.directory.lastPathComponent)")
+                            .font(.caption2).foregroundStyle(.tertiary)
+                            .fixedSize(horizontal: false, vertical: true)
+                        ForEach(r.entries.prefix(8), id: \.self) { url in
+                            HStack(spacing: 8) {
+                                Image(systemName: "doc").font(.caption2).foregroundStyle(.appMint)
+                                Text(url.lastPathComponent)
+                                    .font(.caption).lineLimit(1)
+                                Spacer()
+                            }
+                        }
+                        if r.entries.count > 8 {
+                            Text("还有 \(r.entries.count - 8) 个…")
+                                .font(.caption2).foregroundStyle(.tertiary)
+                        }
+                    }
+                    .padding(12)
+                    .background(Color.cardBg)
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
+                }
             }
         }
     }
